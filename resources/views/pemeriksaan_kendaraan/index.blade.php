@@ -983,7 +983,7 @@
                 };
                 stat('Harga / hari', formatRupiah(rental.harga_perhari));
                 stat('Total', formatRupiah(rental.total_harga), 'total');
-                stat('Deposit', formatRupiah(rental.deposit));
+                stat('DP (Down Payment)', formatRupiah(rental.deposit));
             }
 
             $('#rentalSelectedCard').addClass('show');

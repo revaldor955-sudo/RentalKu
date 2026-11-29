@@ -949,7 +949,7 @@
 
                     stat('Harga / hari', formatRupiah(r.harga_perhari));
                     stat('Total', formatRupiah(r.total_harga), 'total');
-                    stat('Deposit', formatRupiah(r.deposit));
+                    stat('DP (Down Payment)', formatRupiah(r.deposit));
                 }
 
                 $card.addClass('show');

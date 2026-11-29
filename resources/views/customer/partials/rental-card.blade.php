@@ -24,67 +24,34 @@
             </div>
         </div>
 
-        <div class="rental-data mb-3">
-
-            <div class="rental-data-item">
-                <i class="bi bi-calendar-event"></i>
-                <span>
-                    {{ \Carbon\Carbon::parse($rental->tanggal_mulai)->format('d/m/Y') }}
-                    -
-                    {{ \Carbon\Carbon::parse($rental->tanggal_selesai)->format('d/m/Y') }}
-                </span>
-            </div>
-
-            <div class="rental-data-item">
-                <i class="bi bi-clock"></i>
-                <span>{{ $rental->jumlah_hari }} Hari</span>
-            </div>
-
-            <div class="rental-data-item align-items-start">
-                <i class="bi bi-wallet2 mt-1"></i>
-
-                <div class="w-100">
-                    <div class="d-flex justify-content-between mb-1">
-                        <span class="text-muted">Subtotal Rental</span>
-                        <span>Rp {{ number_format($rental->subtotal, 0, ',', '.') }}</span>
-                    </div>
-
-                    @if(($rental->diskon ?? 0) > 0)
-                        <div class="d-flex justify-content-between mb-1">
-                            <span class="text-success">Diskon ({{ $rental->kode_promo }})</span>
-                            <span class="text-success fw-bold">− Rp {{ number_format($rental->diskon, 0, ',', '.') }}</span>
-                        </div>
-                    @endif
-
-                    <div class="d-flex justify-content-between mb-1">
-                        <span class="text-muted">Deposit</span>
-                        <span>Rp {{ number_format($rental->deposit, 0, ',', '.') }}</span>
-                    </div>
-
-                    <hr class="my-2">
-
-                    <div class="d-flex justify-content-between">
-                        <span class="fw-bold">Total Pembayaran</span>
-                        <span class="text-success fw-bold">Rp {{ number_format($rental->total_harga, 0, ',', '.') }}</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
         @php
-            $pembayaranSewa = $rental->pembayaran;
-            $statusSewa = $pembayaranSewa ? $pembayaranSewa->status : 'Belum Bayar';
-            $sewaLunas = $statusSewa === 'Disetujui';
-            $sewaDibayar = in_array($statusSewa, ['Menunggu', 'Disetujui'], true);
-            $labelSewa = match ($statusSewa) {
-                'Disetujui' => 'Lunas',
-                'Menunggu' => 'Menunggu Verifikasi',
+            $rincian = $rental->rincianBiaya();
+            $statusDp = $rental->statusDp();
+            $statusPembayaran = $rental->statusPembayaran();
+            $sewaLunas = $statusPembayaran === 'Lunas';
+            $sewaDibayar = in_array($statusPembayaran, ['Menunggu Verifikasi', 'Lunas'], true);
+            $sisaSewa = $rental->sisaTagihan();
+            $labelSewa = match ($statusPembayaran) {
+                'Lunas' => 'Lunas',
+                'Menunggu Verifikasi' => 'Menunggu Verifikasi',
                 'Ditolak' => 'Ditolak',
-                default => 'Belum Bayar',
+                default => 'Belum lunas',
             };
-            $classSewa = match ($statusSewa) {
-                'Disetujui' => 'bg-success',
-                'Menunggu' => 'bg-info text-dark',
+            $classSewa = match ($statusPembayaran) {
+                'Lunas' => 'bg-success',
+                'Menunggu Verifikasi' => 'bg-info text-dark',
+                'Ditolak' => 'bg-danger',
+                default => 'bg-warning text-dark',
+            };
+            $labelDp = match ($statusDp) {
+                'Lunas' => 'Lunas',
+                'Menunggu Verifikasi' => 'Menunggu Verifikasi',
+                'Ditolak' => 'Ditolak',
+                default => 'Belum dibayar',
+            };
+            $classDp = match ($statusDp) {
+                'Lunas' => 'bg-success',
+                'Menunggu Verifikasi' => 'bg-info text-dark',
                 'Ditolak' => 'bg-danger',
                 default => 'bg-warning text-dark',
             };
@@ -102,8 +69,99 @@
                 ? 'Tidak Ada'
                 : ($semuaDendaLunas ? 'Lunas' : ($dendaBelumBayar->isNotEmpty() ? 'Belum Bayar' : 'Menunggu Verifikasi'));
             $classDenda = $semuaDendaLunas ? 'bg-success' : ($dendaBelumBayar->isNotEmpty() ? 'bg-warning text-dark' : 'bg-info text-dark');
-            $totalBelumDibayar = ($sewaDibayar ? 0 : (float) $rental->total_harga) + (float) $dendaBelumBayar->sum('nominal');
+            $totalDendaBelumBayar = (float) $dendaBelumBayar->sum('nominal');
+            $totalBelumDibayar = ($sewaLunas ? 0 : $sisaSewa) + $totalDendaBelumBayar;
         @endphp
+
+        <div class="rental-data mb-3">
+
+            <div class="rental-data-item">
+                <i class="bi bi-calendar-event"></i>
+                <span>
+                    {{ \Carbon\Carbon::parse($rental->tanggal_mulai)->format('d/m/Y') }}
+                    -
+                    {{ \Carbon\Carbon::parse($rental->tanggal_selesai)->format('d/m/Y') }}
+                </span>
+            </div>
+
+            <div class="rental-data-item">
+                <i class="bi bi-clock-history"></i>
+                <span>{{ $rental->jam_ambil ?: '-' }} - {{ $rental->jam_kembali ?: '-' }}</span>
+            </div>
+
+            <div class="rental-data-item">
+                <i class="bi bi-clock"></i>
+                <span>{{ $rental->jumlah_hari }} Hari</span>
+            </div>
+
+            <div class="rental-data-item align-items-start">
+                <i class="bi bi-wallet2 mt-1"></i>
+
+                <div class="w-100">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">Subtotal Mobil</span>
+                        <span>Rp {{ number_format($rincian['subtotal_mobil'], 0, ',', '.') }}</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">Opsi Supir</span>
+                        <span>{{ $rental->opsiSupir() }}</span>
+                    </div>
+
+                    @if($rental->namaSupir() !== '-')
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="text-muted">Nama Supir</span>
+                            <span>{{ $rental->namaSupir() }}</span>
+                        </div>
+                    @endif
+
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">Biaya Supir</span>
+                        <span>Rp {{ number_format($rincian['subtotal_supir'], 0, ',', '.') }}</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">Subtotal Rental</span>
+                        <span>Rp {{ number_format($rincian['subtotal'], 0, ',', '.') }}</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">Kode Promo</span>
+                        <span>{{ $rental->kode_promo ?: '-' }}</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-success">Diskon</span>
+                        <span class="text-success fw-bold">{{ $rincian['diskon'] > 0 ? '− Rp ' . number_format($rincian['diskon'], 0, ',', '.') : 'Rp 0' }}</span>
+                    </div>
+
+                    <hr class="my-2">
+
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="fw-bold">Total Biaya Rental</span>
+                        <span class="text-success fw-bold">Rp {{ number_format($rincian['biaya_rental'], 0, ',', '.') }}</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted">DP (uang muka)</span>
+                        <span>Rp {{ number_format($rincian['dp'], 0, ',', '.') }}</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <span class="fw-bold">Sisa Pembayaran</span>
+                        <span class="text-success fw-bold">Rp {{ number_format($rincian['sisa_setelah_dp'], 0, ',', '.') }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rental-data-item align-items-start">
+                <i class="bi bi-card-text mt-1"></i>
+                <div class="w-100">
+                    <span class="text-muted d-block">Catatan</span>
+                    <span>{{ $rental->catatanTampil() }}</span>
+                </div>
+            </div>
+        </div>
 
         <div class="tagihan-ringkasan mb-3">
             <div class="tagihan-ringkasan-title">
@@ -112,7 +170,12 @@
             </div>
 
             <div class="d-flex justify-content-between align-items-center gap-2">
-                <span class="small text-muted">Biaya rental</span>
+                <span class="small text-muted">DP (uang muka)</span>
+                <span class="badge {{ $classDp }}">{{ $labelDp }}</span>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center gap-2">
+                <span class="small text-muted">Pelunasan sewa</span>
                 <span class="badge {{ $classSewa }}">{{ $labelSewa }}</span>
             </div>
 
@@ -136,8 +199,8 @@
                     data-mobil="{{ $rental->mobil->name ?? 'Mobil' }}"
                     data-rental="{{ $rental->id }}"
                     data-cabang="{{ $rental->mobil->cabang_id }}"
-                    data-total="{{ (float) $rental->total_harga + (float) $dendaBelumBayar->sum('nominal') }}"
-                    data-denda="{{ (float) $dendaBelumBayar->sum('nominal') }}">
+                    data-total="{{ $totalBelumDibayar }}"
+                    data-denda="{{ $totalDendaBelumBayar }}">
                     <i class="bi bi-cash-stack me-1"></i>
                     Bayar Semua
                 </button>
@@ -148,40 +211,46 @@
 
             @if($rental->status === 'Disetujui')
 
-                @if(!$rental->pembayaran)
-                    <button type="button" class="btn btn-success w-100 btn-bayar"
-                        data-action="{{ route('payment.rental', $rental->id) }}"
-                        data-title="Bayar Sewa"
-                        data-mobil="{{ $rental->mobil->name ?? 'Mobil' }}"
-                        data-rental="{{ $rental->id }}"
-                        data-cabang="{{ $rental->mobil->cabang_id }}"
-                        data-total="{{ $rental->total_harga }}">
-                        <i class="bi bi-credit-card me-1"></i>
-                        Bayar Sewa
-                    </button>
-
-                @elseif($rental->pembayaran->status === 'Menunggu')
-                    <div class="alert alert-info mb-0 py-2 px-3">
-                        <i class="bi bi-clock-history me-1"></i>
-                        <small>Bukti pembayaran sedang diverifikasi.</small>
-                    </div>
-
-                @elseif($rental->pembayaran->status === 'Disetujui')
+                @if($sewaLunas)
                     <div class="alert alert-success mb-0 py-2 px-3">
                         <i class="bi bi-check-circle-fill me-1"></i>
                         <small>Pembayaran terverifikasi.</small>
                     </div>
 
-                @elseif($rental->pembayaran->status === 'Ditolak')
+                @elseif($statusDp === 'Menunggu Verifikasi')
+                    <div class="alert alert-info mb-0 py-2 px-3">
+                        <i class="bi bi-clock-history me-1"></i>
+                        <small>Bukti DP sedang diverifikasi.</small>
+                    </div>
+
+                @elseif($statusPembayaran === 'Menunggu Verifikasi')
+                    <div class="alert alert-info mb-0 py-2 px-3">
+                        <i class="bi bi-clock-history me-1"></i>
+                        <small>Bukti pembayaran sedang diverifikasi.</small>
+                    </div>
+
+                @elseif($statusPembayaran === 'Ditolak')
                     <button type="button" class="btn btn-danger w-100 btn-bayar"
                         data-action="{{ route('payment.rental', $rental->id) }}"
                         data-title="Upload Ulang Pembayaran"
                         data-mobil="{{ $rental->mobil->name ?? 'Mobil' }}"
                         data-rental="{{ $rental->id }}"
                         data-cabang="{{ $rental->mobil->cabang_id }}"
-                        data-total="{{ $rental->total_harga }}">
+                        data-total="{{ $sisaSewa }}">
                         <i class="bi bi-arrow-repeat me-1"></i>
                         Upload Ulang
+                    </button>
+
+                @else
+                    <button type="button" class="btn btn-success w-100 btn-bayar"
+                        data-action="{{ route('payment.rental', $rental->id) }}"
+                        data-title="Bayar Sewa"
+                        data-mobil="{{ $rental->mobil->name ?? 'Mobil' }}"
+                        data-rental="{{ $rental->id }}"
+                        data-cabang="{{ $rental->mobil->cabang_id }}"
+                        data-total="{{ $sisaSewa }}">
+                        <i class="bi bi-credit-card me-1"></i>
+                        Bayar Sewa
                     </button>
                 @endif
 
@@ -201,40 +270,46 @@
 
                 <div class="d-flex flex-column gap-2">
 
-                    @if(!$rental->pembayaran)
-                        <button type="button" class="btn btn-success w-100 btn-bayar"
-                            data-action="{{ route('payment.rental', $rental->id) }}"
-                            data-title="Bayar Sewa"
-                            data-mobil="{{ $rental->mobil->name ?? 'Mobil' }}"
-                            data-rental="{{ $rental->id }}"
-                            data-cabang="{{ $rental->mobil->cabang_id }}"
-                            data-total="{{ $rental->total_harga }}">
-                            <i class="bi bi-credit-card me-1"></i>
-                            Bayar Sewa
-                        </button>
-
-                    @elseif($rental->pembayaran->status === 'Menunggu')
-                        <div class="alert alert-info mb-0 py-2 px-3">
-                            <i class="bi bi-clock-history me-1"></i>
-                            <small>Bukti pembayaran sedang diverifikasi.</small>
-                        </div>
-
-                    @elseif($rental->pembayaran->status === 'Disetujui')
+                    @if($sewaLunas)
                         <div class="alert alert-success mb-0 py-2 px-3">
                             <i class="bi bi-check-circle-fill me-1"></i>
                             <small>Pembayaran terverifikasi.</small>
                         </div>
 
-                    @elseif($rental->pembayaran->status === 'Ditolak')
+                    @elseif($statusDp === 'Menunggu Verifikasi')
+                        <div class="alert alert-info mb-0 py-2 px-3">
+                            <i class="bi bi-clock-history me-1"></i>
+                            <small>Bukti DP sedang diverifikasi.</small>
+                        </div>
+
+                    @elseif($statusPembayaran === 'Menunggu Verifikasi')
+                        <div class="alert alert-info mb-0 py-2 px-3">
+                            <i class="bi bi-clock-history me-1"></i>
+                            <small>Bukti pembayaran sedang diverifikasi.</small>
+                        </div>
+
+                    @elseif($statusPembayaran === 'Ditolak')
                         <button type="button" class="btn btn-danger w-100 btn-bayar"
                             data-action="{{ route('payment.rental', $rental->id) }}"
                             data-title="Upload Ulang Pembayaran"
                             data-mobil="{{ $rental->mobil->name ?? 'Mobil' }}"
                             data-rental="{{ $rental->id }}"
                             data-cabang="{{ $rental->mobil->cabang_id }}"
-                            data-total="{{ $rental->total_harga }}">
+                            data-total="{{ $sisaSewa }}">
                             <i class="bi bi-arrow-repeat me-1"></i>
                             Upload Ulang
+                        </button>
+
+                    @else
+                        <button type="button" class="btn btn-success w-100 btn-bayar"
+                            data-action="{{ route('payment.rental', $rental->id) }}"
+                            data-title="Bayar Sewa"
+                            data-mobil="{{ $rental->mobil->name ?? 'Mobil' }}"
+                            data-rental="{{ $rental->id }}"
+                            data-cabang="{{ $rental->mobil->cabang_id }}"
+                            data-total="{{ $sisaSewa }}">
+                            <i class="bi bi-credit-card me-1"></i>
+                            Bayar Sewa
                         </button>
                     @endif
 
@@ -639,6 +714,93 @@
                                                         </h4>
 
                                                     </div>
+
+                                                    <div class="mb-3">
+
+                                                        @php
+                                                            $cabangDenda = $rental->mobil->cabang_id ?? null;
+                                                            $metodeDenda = $metodePembayarans->where('cabang_id', $cabangDenda);
+
+                                                            if ($metodeDenda->isEmpty()) {
+                                                                $metodeDenda = $metodePembayarans->whereNull('cabang_id');
+                                                            }
+                                                        @endphp
+
+                                                        <label class="form-label fw-semibold" for="dendaMetode-{{ $d->id }}">
+                                                            Metode Pembayaran
+                                                        </label>
+
+                                                        <select name="metode_pembayaran_id"
+                                                            id="dendaMetode-{{ $d->id }}"
+                                                            class="form-select"
+                                                            required>
+
+                                                            <option value="">
+                                                                -- Pilih Metode Pembayaran --
+                                                            </option>
+
+                                                            @foreach ($metodeDenda as $metode)
+                                                                <option value="{{ $metode->id }}"
+                                                                    {{ old('metode_pembayaran_id') == $metode->id ? 'selected' : '' }}>
+                                                                    {{ $metode->name }}
+                                                                </option>
+                                                            @endforeach
+
+                                                        </select>
+
+                                                        @error('metode_pembayaran_id')
+                                                            <div class="text-danger small mt-1">
+                                                                {{ $message }}
+                                                            </div>
+                                                        @enderror
+
+                                                    </div>
+
+                                                    @if ($metodeDenda->count())
+
+                                                        <div class="mb-3">
+                                                            <label class="form-label fw-semibold">
+                                                                Rekening / Akun Pembayaran
+                                                            </label>
+
+                                                            @foreach ($metodeDenda as $metode)
+                                                                <div class="denda-metode d-none"
+                                                                    data-denda-metode-detail="{{ $metode->id }}">
+
+                                                                    <strong>
+                                                                        <i class="bi bi-wallet2 text-success me-2"></i>
+                                                                        {{ $metode->name }}
+                                                                    </strong>
+
+                                                                    <div>
+                                                                        <small class="text-muted">
+                                                                            Nomor akun:
+                                                                            <strong>{{ $metode->nomor_akun ?: 'Nomor tujuan belum tersedia. Hubungi Admin/Staff.' }}</strong>
+                                                                        </small>
+                                                                    </div>
+
+                                                                    @if ($metode->atas_nama)
+                                                                        <div>
+                                                                            <small class="text-muted">
+                                                                                Atas nama:
+                                                                                <strong>{{ $metode->atas_nama }}</strong>
+                                                                            </small>
+                                                                        </div>
+                                                                    @endif
+
+                                                                </div>
+                                                            @endforeach
+
+                                                            <div class="denda-metode" data-denda-metode-placeholder>
+                                                                <small class="text-muted">
+                                                                    <i class="bi bi-info-circle me-1"></i>
+                                                                    Pilih metode pembayaran untuk melihat
+                                                                    nomor rekening / akun.
+                                                                </small>
+                                                            </div>
+                                                        </div>
+
+                                                    @endif
 
                                                     <div class="mb-3">
 
@@ -1076,6 +1238,34 @@ body.rating-modal-open {
     word-break: break-word;
 }
 
+.denda-bayar-form .modal-body {
+    max-height: min(62vh, 520px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.denda-bayar-form .denda-metode {
+    border: 1px solid #dee2e6;
+    border-radius: 12px;
+    margin-bottom: 8px;
+    padding: 12px 14px;
+}
+
+.denda-bayar-form .denda-metode strong {
+    display: block;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.denda-bayar-form .denda-metode small {
+    color: #6B7280;
+}
+
+.denda-bayar-form .denda-metode small strong {
+    color: #1F2937;
+}
+
 .denda-action-section {
     width: 100%;
     min-width: 0;
@@ -1156,6 +1346,15 @@ body.rating-modal-open {
 
     .rating-modal-custom .modal-footer {
         padding: 12px 18px 16px;
+    }
+
+    .denda-bayar-form .modal-body {
+        max-height: calc(100vh - 180px);
+        max-height: calc(100dvh - 180px);
+    }
+
+    .denda-bayar-form .denda-metode {
+        padding: 10px 12px;
     }
 
     .denda-customer-card {
@@ -1253,6 +1452,47 @@ body.rating-modal-open {
                 label.textContent = expanded ? button.dataset.labelMore : button.dataset.labelLess;
             }
         });
+    }
+
+    if (!window.dendaMetodeDetailBound) {
+        window.dendaMetodeDetailBound = true;
+
+        function updateDendaMetodeDetail(select) {
+            const form = select.closest('.denda-bayar-form');
+
+            if (!form) {
+                return;
+            }
+
+            const methodId = select.value;
+            const placeholder = form.querySelector('[data-denda-metode-placeholder]');
+
+            form.querySelectorAll('[data-denda-metode-detail]').forEach(function (detail) {
+                detail.classList.toggle('d-none', detail.dataset.dendaMetodeDetail !== methodId);
+            });
+
+            if (placeholder) {
+                placeholder.classList.toggle('d-none', methodId !== '');
+            }
+        }
+
+        document.addEventListener('change', function (event) {
+            const select = event.target;
+
+            if (select && select.name === 'metode_pembayaran_id' && select.closest('.denda-bayar-form')) {
+                updateDendaMetodeDetail(select);
+            }
+        });
+
+        document.addEventListener('show.bs.modal', function (event) {
+            const select = event.target.querySelector('.denda-bayar-form select[name="metode_pembayaran_id"]');
+
+            if (select) {
+                updateDendaMetodeDetail(select);
+            }
+        });
+
+        document.querySelectorAll('.denda-bayar-form select[name="metode_pembayaran_id"]').forEach(updateDendaMetodeDetail);
     }
 
     if (window.rentalRatingHandlersInitialized) {

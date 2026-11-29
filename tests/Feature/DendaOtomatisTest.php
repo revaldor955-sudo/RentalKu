@@ -76,7 +76,7 @@ class DendaOtomatisTest extends TestCase
             'harga_perhari' => 300000,
             'subtotal' => 600000,
             'deposit' => 500000,
-            'total_harga' => 1100000,
+            'total_harga' => 100000,
             'status' => $status,
         ]);
     }

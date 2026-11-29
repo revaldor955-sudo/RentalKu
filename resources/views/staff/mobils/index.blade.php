@@ -747,7 +747,7 @@
                         <div class="col-md-6">
 
                             <label class="form-label fw-semibold">
-                                Deposit
+                                DP (Down Payment)
                             </label>
 
                             <div class="input-group">
@@ -1207,7 +1207,7 @@
                         <div class="col-md-6">
 
                             <label class="form-label fw-semibold">
-                                Deposit
+                                DP (Down Payment)
                             </label>
 
                             <div class="input-group">

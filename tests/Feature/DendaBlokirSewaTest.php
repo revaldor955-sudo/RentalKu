@@ -74,7 +74,7 @@ class DendaBlokirSewaTest extends TestCase
             'harga_perhari' => 300000,
             'subtotal' => 600000,
             'deposit' => 500000,
-            'total_harga' => 1100000,
+            'total_harga' => 100000,
             'status' => $status,
         ]);
     }
@@ -95,6 +95,8 @@ class DendaBlokirSewaTest extends TestCase
         return [
             'tanggal_mulai' => now()->addDay()->toDateString(),
             'tanggal_selesai' => now()->addDays(3)->toDateString(),
+            'jam_ambil' => '09:00',
+            'jam_kembali' => '17:00',
         ];
     }
 
