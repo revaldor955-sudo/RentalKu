@@ -182,7 +182,7 @@ class RentalSeeder extends Seeder
             $diskon = $row['kupon'] === 'HEMAT10'
                 ? round(0.10 * ($subtotal + $supirSubtotal), 2)
                 : 0;
-            $totalHarga = max(0, $subtotal + $supirSubtotal + $deposit - $diskon);
+            $totalHarga = max(0, $subtotal + $supirSubtotal - $diskon - $deposit);
 
             $rental = Rental::updateOrCreate(
                 ['catatan' => $row['marker']],
