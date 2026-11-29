@@ -548,7 +548,7 @@
 
                             <div class="pm-spec">
                                 <i class="bi bi-wallet2"></i>
-                                <div class="pm-spec-label">Deposit</div>
+                                <div class="pm-spec-label">DP (Down Payment)</div>
                                 <div class="pm-spec-value">Rp {{ number_format($mobil->deposit, 0, ',', '.') }}</div>
                             </div>
 
@@ -589,7 +589,7 @@
                         </div>
 
                         <div class="pm-book-deposit">
-                            Deposit Rp {{ number_format($mobil->deposit, 0, ',', '.') }} ditambahkan ke total.
+                            DP Rp {{ number_format($mobil->deposit, 0, ',', '.') }} dikurangkan dari total.
                         </div>
 
                         <div class="mt-3">
@@ -686,6 +686,28 @@
                     required>
             </div>
 
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Jam Ambil</label>
+
+                <input
+                    type="time"
+                    name="jam_ambil"
+                    class="form-control"
+                    value="{{ old('jam_ambil', '09:00') }}"
+                    required>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Jam Kembali</label>
+
+                <input
+                    type="time"
+                    name="jam_kembali"
+                    class="form-control"
+                    value="{{ old('jam_kembali', '17:00') }}"
+                    required>
+            </div>
+
             <div class="col-12">
 
                 <label class="form-label fw-semibold">Pilih Supir (Opsional)</label>
@@ -767,7 +789,7 @@
                     <small>
                         <i class="bi bi-info-circle me-1"></i>
                         Harga: Rp {{ number_format($mobil->harga_perhari, 0, ',', '.') }}/hari.
-                        Deposit Rp {{ number_format($mobil->deposit, 0, ',', '.') }} ditambahkan ke total.
+                        DP Rp {{ number_format($mobil->deposit, 0, ',', '.') }} dikurangkan dari total.
                     </small>
                 </div>
             </div>
@@ -920,11 +942,20 @@ function openSewaPopup() {
                 var mulai = $form.find('input[name="tanggal_mulai"]').val();
                 var selesai = $form.find('input[name="tanggal_selesai"]').val();
 
-                $form.find('.sewa-date-error').remove();
+                $form.find('.sewa-date-error, .sewa-jam-error').remove();
 
                 if (!mulai || !selesai || selesai <= mulai) {
                     var note = $('<div class="sewa-date-error text-danger small mt-1">Tanggal selesai harus setelah tanggal mulai.</div>');
                     $form.find('input[name="tanggal_selesai"]').after(note);
+                    return;
+                }
+
+                var jamAmbil = $form.find('input[name="jam_ambil"]').val();
+                var jamKembali = $form.find('input[name="jam_kembali"]').val();
+
+                if (!/^\d{2}:\d{2}$/.test(jamAmbil) || !/^\d{2}:\d{2}$/.test(jamKembali)) {
+                    var jamNote = $('<div class="sewa-jam-error text-danger small mt-1">Jam ambil dan jam kembali wajib diisi dengan benar.</div>');
+                    $form.find('input[name="jam_kembali"]').after(jamNote);
                     return;
                 }
 
@@ -1052,14 +1083,23 @@ function openSewaPopup() {
         });
     }
 
+    function clearJamError(form) {
+        form.querySelectorAll('.sewa-jam-error').forEach(function(element) {
+            element.remove();
+        });
+    }
+
     document.addEventListener('change', function(event) {
         var element = event.target;
 
-        if (!element.matches('input[name="tanggal_mulai"], input[name="tanggal_selesai"]')) return;
+        if (!element.matches('input[name="tanggal_mulai"], input[name="tanggal_selesai"], input[name="jam_ambil"], input[name="jam_kembali"]')) return;
 
         var form = sewaFormOf(element);
 
-        if (form) clearDateError(form);
+        if (form) {
+            clearDateError(form);
+            clearJamError(form);
+        }
     });
 
     document.addEventListener('submit', function(event) {
@@ -1069,10 +1109,13 @@ function openSewaPopup() {
 
         var mulai = form.querySelector('input[name="tanggal_mulai"]');
         var selesai = form.querySelector('input[name="tanggal_selesai"]');
+        var jamAmbil = form.querySelector('input[name="jam_ambil"]');
+        var jamKembali = form.querySelector('input[name="jam_kembali"]');
 
         if (!mulai || !selesai) return;
 
         clearDateError(form);
+        clearJamError(form);
 
         if (mulai.value && selesai.value && selesai.value <= mulai.value) {
             event.preventDefault();
@@ -1083,6 +1126,17 @@ function openSewaPopup() {
             note.textContent = 'Tanggal selesai harus setelah tanggal mulai.';
 
             selesai.after(note);
+        }
+
+        if (jamAmbil && jamKembali && (!/^\d{2}:\d{2}$/.test(jamAmbil.value) || !/^\d{2}:\d{2}$/.test(jamKembali.value))) {
+            event.preventDefault();
+            event.stopPropagation();
+
+            var jamNote = document.createElement('div');
+            jamNote.className = 'sewa-jam-error text-danger small mt-1';
+            jamNote.textContent = 'Jam ambil dan jam kembali wajib diisi dengan benar.';
+
+            jamKembali.after(jamNote);
         }
     }, true);
 })();
