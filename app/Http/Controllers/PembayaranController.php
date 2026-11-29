@@ -223,28 +223,6 @@ class PembayaranController extends Controller
     }
 
     /**
-     * Mengambil metode pembayaran milik cabang.
-     * Jika cabang belum memiliki metode, gunakan metode pusat.
-     */
-    private function metodeUntukCabang($cabangId)
-    {
-        $milikCabang = MetodePembayaran::where(
-            'cabang_id',
-            $cabangId
-        )
-            ->orderBy('name')
-            ->get();
-
-        if ($milikCabang->isNotEmpty()) {
-            return $milikCabang;
-        }
-
-        return MetodePembayaran::whereNull('cabang_id')
-            ->orderBy('name')
-            ->get();
-    }
-
-    /**
      * Halaman pembayaran customer.
      */
     public function create(Rental $rental)
@@ -259,7 +237,7 @@ class PembayaranController extends Controller
                 ->with('error', 'Pembayaran hanya tersedia untuk rental yang disetujui atau sedang berjalan.');
         }
 
-        $metodePembayarans = $this->metodeUntukCabang(
+        $metodePembayarans = MetodePembayaran::untukCabang(
             $rental->mobil->cabang_id
         );
 
@@ -330,7 +308,7 @@ class PembayaranController extends Controller
         ]);
 
         // Pastikan metode pembayaran sesuai cabang rental.
-        $metodeAllowed = $this->metodeUntukCabang(
+        $metodeAllowed = MetodePembayaran::untukCabang(
             $rental->mobil->cabang_id
         )->contains(
             'id',
@@ -464,7 +442,7 @@ class PembayaranController extends Controller
             'bukti.max' => 'Ukuran bukti maksimal 2 MB.',
         ]);
 
-        $metodeAllowed = $this->metodeUntukCabang($rental->mobil->cabang_id)
+        $metodeAllowed = MetodePembayaran::untukCabang($rental->mobil->cabang_id)
             ->contains('id', (int) $validated['metode_pembayaran_id']);
 
         if (! $metodeAllowed) {
