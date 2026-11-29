@@ -134,6 +134,7 @@ class PembayaranTerpisahTest extends TestCase
 
         $res = $this->actingAs($this->customer)
             ->postJson("/customer/dendas/{$denda->id}/bayar", [
+                'metode_pembayaran_id' => $this->metode->id,
                 'bukti_bayar' => UploadedFile::fake()->image('bukti.jpg'),
                 'tanggal_bayar' => now()->toDateString(),
             ]);
@@ -174,6 +175,7 @@ class PembayaranTerpisahTest extends TestCase
 
         $this->actingAs($this->customer)
             ->postJson("/customer/dendas/{$denda->id}/bayar", [
+                'metode_pembayaran_id' => $this->metode->id,
                 'bukti_bayar' => UploadedFile::fake()->image('bukti.jpg'),
                 'tanggal_bayar' => now()->toDateString(),
             ])
