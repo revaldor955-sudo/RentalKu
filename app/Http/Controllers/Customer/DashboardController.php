@@ -22,7 +22,9 @@ class DashboardController extends Controller
             ->latest()
             ->get();
 
-        return view('customer.riwayat', compact('rentals'));
+        $metodePembayarans = MetodePembayaran::orderBy('name')->get();
+
+        return view('customer.riwayat', compact('rentals', 'metodePembayarans'));
     }
 
     public function index()

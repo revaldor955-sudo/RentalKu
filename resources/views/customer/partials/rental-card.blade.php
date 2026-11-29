@@ -717,6 +717,93 @@
 
                                                     <div class="mb-3">
 
+                                                        @php
+                                                            $cabangDenda = $rental->mobil->cabang_id ?? null;
+                                                            $metodeDenda = $metodePembayarans->where('cabang_id', $cabangDenda);
+
+                                                            if ($metodeDenda->isEmpty()) {
+                                                                $metodeDenda = $metodePembayarans->whereNull('cabang_id');
+                                                            }
+                                                        @endphp
+
+                                                        <label class="form-label fw-semibold" for="dendaMetode-{{ $d->id }}">
+                                                            Metode Pembayaran
+                                                        </label>
+
+                                                        <select name="metode_pembayaran_id"
+                                                            id="dendaMetode-{{ $d->id }}"
+                                                            class="form-select"
+                                                            required>
+
+                                                            <option value="">
+                                                                -- Pilih Metode Pembayaran --
+                                                            </option>
+
+                                                            @foreach ($metodeDenda as $metode)
+                                                                <option value="{{ $metode->id }}"
+                                                                    {{ old('metode_pembayaran_id') == $metode->id ? 'selected' : '' }}>
+                                                                    {{ $metode->name }}
+                                                                </option>
+                                                            @endforeach
+
+                                                        </select>
+
+                                                        @error('metode_pembayaran_id')
+                                                            <div class="text-danger small mt-1">
+                                                                {{ $message }}
+                                                            </div>
+                                                        @enderror
+
+                                                    </div>
+
+                                                    @if ($metodeDenda->count())
+
+                                                        <div class="mb-3">
+                                                            <label class="form-label fw-semibold">
+                                                                Rekening / Akun Pembayaran
+                                                            </label>
+
+                                                            @foreach ($metodeDenda as $metode)
+                                                                <div class="denda-metode d-none"
+                                                                    data-denda-metode-detail="{{ $metode->id }}">
+
+                                                                    <strong>
+                                                                        <i class="bi bi-wallet2 text-success me-2"></i>
+                                                                        {{ $metode->name }}
+                                                                    </strong>
+
+                                                                    <div>
+                                                                        <small class="text-muted">
+                                                                            Nomor akun:
+                                                                            <strong>{{ $metode->nomor_akun ?: 'Nomor tujuan belum tersedia. Hubungi Admin/Staff.' }}</strong>
+                                                                        </small>
+                                                                    </div>
+
+                                                                    @if ($metode->atas_nama)
+                                                                        <div>
+                                                                            <small class="text-muted">
+                                                                                Atas nama:
+                                                                                <strong>{{ $metode->atas_nama }}</strong>
+                                                                            </small>
+                                                                        </div>
+                                                                    @endif
+
+                                                                </div>
+                                                            @endforeach
+
+                                                            <div class="denda-metode" data-denda-metode-placeholder>
+                                                                <small class="text-muted">
+                                                                    <i class="bi bi-info-circle me-1"></i>
+                                                                    Pilih metode pembayaran untuk melihat
+                                                                    nomor rekening / akun.
+                                                                </small>
+                                                            </div>
+                                                        </div>
+
+                                                    @endif
+
+                                                    <div class="mb-3">
+
                                                         <label class="form-label fw-semibold">
                                                             Bukti Pembayaran
                                                         </label>
@@ -1151,6 +1238,34 @@ body.rating-modal-open {
     word-break: break-word;
 }
 
+.denda-bayar-form .modal-body {
+    max-height: min(62vh, 520px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.denda-bayar-form .denda-metode {
+    border: 1px solid #dee2e6;
+    border-radius: 12px;
+    margin-bottom: 8px;
+    padding: 12px 14px;
+}
+
+.denda-bayar-form .denda-metode strong {
+    display: block;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.denda-bayar-form .denda-metode small {
+    color: #6B7280;
+}
+
+.denda-bayar-form .denda-metode small strong {
+    color: #1F2937;
+}
+
 .denda-action-section {
     width: 100%;
     min-width: 0;
@@ -1231,6 +1346,15 @@ body.rating-modal-open {
 
     .rating-modal-custom .modal-footer {
         padding: 12px 18px 16px;
+    }
+
+    .denda-bayar-form .modal-body {
+        max-height: calc(100vh - 180px);
+        max-height: calc(100dvh - 180px);
+    }
+
+    .denda-bayar-form .denda-metode {
+        padding: 10px 12px;
     }
 
     .denda-customer-card {
@@ -1328,6 +1452,47 @@ body.rating-modal-open {
                 label.textContent = expanded ? button.dataset.labelMore : button.dataset.labelLess;
             }
         });
+    }
+
+    if (!window.dendaMetodeDetailBound) {
+        window.dendaMetodeDetailBound = true;
+
+        function updateDendaMetodeDetail(select) {
+            const form = select.closest('.denda-bayar-form');
+
+            if (!form) {
+                return;
+            }
+
+            const methodId = select.value;
+            const placeholder = form.querySelector('[data-denda-metode-placeholder]');
+
+            form.querySelectorAll('[data-denda-metode-detail]').forEach(function (detail) {
+                detail.classList.toggle('d-none', detail.dataset.dendaMetodeDetail !== methodId);
+            });
+
+            if (placeholder) {
+                placeholder.classList.toggle('d-none', methodId !== '');
+            }
+        }
+
+        document.addEventListener('change', function (event) {
+            const select = event.target;
+
+            if (select && select.name === 'metode_pembayaran_id' && select.closest('.denda-bayar-form')) {
+                updateDendaMetodeDetail(select);
+            }
+        });
+
+        document.addEventListener('show.bs.modal', function (event) {
+            const select = event.target.querySelector('.denda-bayar-form select[name="metode_pembayaran_id"]');
+
+            if (select) {
+                updateDendaMetodeDetail(select);
+            }
+        });
+
+        document.querySelectorAll('.denda-bayar-form select[name="metode_pembayaran_id"]').forEach(updateDendaMetodeDetail);
     }
 
     if (window.rentalRatingHandlersInitialized) {
