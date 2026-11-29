@@ -548,7 +548,7 @@
 
                             <div class="pm-spec">
                                 <i class="bi bi-wallet2"></i>
-                                <div class="pm-spec-label">Deposit</div>
+                                <div class="pm-spec-label">DP (Down Payment)</div>
                                 <div class="pm-spec-value">Rp {{ number_format($mobil->deposit, 0, ',', '.') }}</div>
                             </div>
 
@@ -589,7 +589,7 @@
                         </div>
 
                         <div class="pm-book-deposit">
-                            Deposit Rp {{ number_format($mobil->deposit, 0, ',', '.') }} ditambahkan ke total.
+                            DP Rp {{ number_format($mobil->deposit, 0, ',', '.') }} dikurangkan dari total.
                         </div>
 
                         <div class="mt-3">
@@ -654,36 +654,12 @@
 
         <div class="row g-3 text-start">
 
-            <div class="col-md-6">
-                <label class="form-label fw-semibold">Cabang Ambil</label>
+            <div class="col-12">
+                <label class="form-label fw-semibold">Cabang</label>
 
-                <select name="cabang_ambil_id" class="form-select" required>
-                    <option value="" disabled selected>Pilih cabang ambil</option>
-
-                    @foreach($cabangs as $cabang)
-                        <option
-                            value="{{ $cabang->id }}"
-                            @selected(old('cabang_ambil_id', $mobil->cabang_id) == $cabang->id)>
-                            {{ $cabang->name }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-
-            <div class="col-md-6">
-                <label class="form-label fw-semibold">Cabang Kembali</label>
-
-                <select name="cabang_kembali_id" class="form-select" required>
-                    <option value="" disabled selected>Pilih cabang kembali</option>
-
-                    @foreach($cabangs as $cabang)
-                        <option
-                            value="{{ $cabang->id }}"
-                            @selected(old('cabang_kembali_id', $mobil->cabang_id) == $cabang->id)>
-                            {{ $cabang->name }}
-                        </option>
-                    @endforeach
-                </select>
+                <div class="form-control bg-light">
+                    {{ $mobil->cabang->name ?? '-' }}
+                </div>
             </div>
 
             <div class="col-md-6">
@@ -710,6 +686,28 @@
                     required>
             </div>
 
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Jam Ambil</label>
+
+                <input
+                    type="time"
+                    name="jam_ambil"
+                    class="form-control"
+                    value="{{ old('jam_ambil', '09:00') }}"
+                    required>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Jam Kembali</label>
+
+                <input
+                    type="time"
+                    name="jam_kembali"
+                    class="form-control"
+                    value="{{ old('jam_kembali', '17:00') }}"
+                    required>
+            </div>
+
             <div class="col-12">
 
                 <label class="form-label fw-semibold">Pilih Supir (Opsional)</label>
@@ -720,7 +718,6 @@
                     @foreach($supirs as $supir)
                         <option
                             value="{{ $supir->id }}"
-                            data-cabang-id="{{ $supir->cabang_id }}"
                             data-name="{{ $supir->name }}"
                             data-phone="{{ $supir->phone }}"
                             data-tarif="{{ number_format($supir->tarif_perhari, 0, ',', '.') }}"
@@ -792,7 +789,7 @@
                     <small>
                         <i class="bi bi-info-circle me-1"></i>
                         Harga: Rp {{ number_format($mobil->harga_perhari, 0, ',', '.') }}/hari.
-                        Deposit Rp {{ number_format($mobil->deposit, 0, ',', '.') }} ditambahkan ke total.
+                        DP Rp {{ number_format($mobil->deposit, 0, ',', '.') }} dikurangkan dari total.
                     </small>
                 </div>
             </div>
@@ -856,31 +853,6 @@ function openSewaPopup() {
 
             $form.on('change', '#supirSelect', function() {
                 updateSupirProfile(this);
-            });
-
-            $form.on('change', 'select[name="cabang_ambil_id"]', function() {
-                var cabangId = this.value;
-                var kembali = $form.find('select[name="cabang_kembali_id"]');
-                var supirSelect = $form.find('select[name="supir_id"]')[0];
-
-                if (kembali.length && !kembali.val()) {
-                    kembali.val(cabangId);
-                }
-
-                if (supirSelect) {
-                    Array.from(supirSelect.options).forEach(function(option) {
-                        if (option.value === '') return;
-                        option.hidden = option.dataset.cabangId !== cabangId;
-                    });
-
-                    if (
-                        supirSelect.value &&
-                        supirSelect.options[supirSelect.selectedIndex].dataset.cabangId !== cabangId
-                    ) {
-                        supirSelect.value = '';
-                        updateSupirProfile(supirSelect);
-                    }
-                }
             });
 
             function checkPromoCode($input) {
@@ -970,11 +942,20 @@ function openSewaPopup() {
                 var mulai = $form.find('input[name="tanggal_mulai"]').val();
                 var selesai = $form.find('input[name="tanggal_selesai"]').val();
 
-                $form.find('.sewa-date-error').remove();
+                $form.find('.sewa-date-error, .sewa-jam-error').remove();
 
                 if (!mulai || !selesai || selesai <= mulai) {
                     var note = $('<div class="sewa-date-error text-danger small mt-1">Tanggal selesai harus setelah tanggal mulai.</div>');
                     $form.find('input[name="tanggal_selesai"]').after(note);
+                    return;
+                }
+
+                var jamAmbil = $form.find('input[name="jam_ambil"]').val();
+                var jamKembali = $form.find('input[name="jam_kembali"]').val();
+
+                if (!/^\d{2}:\d{2}$/.test(jamAmbil) || !/^\d{2}:\d{2}$/.test(jamKembali)) {
+                    var jamNote = $('<div class="sewa-jam-error text-danger small mt-1">Jam ambil dan jam kembali wajib diisi dengan benar.</div>');
+                    $form.find('input[name="jam_kembali"]').after(jamNote);
                     return;
                 }
 
@@ -1102,29 +1083,23 @@ function openSewaPopup() {
         });
     }
 
+    function clearJamError(form) {
+        form.querySelectorAll('.sewa-jam-error').forEach(function(element) {
+            element.remove();
+        });
+    }
+
     document.addEventListener('change', function(event) {
         var element = event.target;
 
-        if (!element.matches('select[name="cabang_ambil_id"]')) return;
+        if (!element.matches('input[name="tanggal_mulai"], input[name="tanggal_selesai"], input[name="jam_ambil"], input[name="jam_kembali"]')) return;
 
         var form = sewaFormOf(element);
-        if (!form) return;
 
-        var kembali = form.querySelector('select[name="cabang_kembali_id"]');
-
-        if (kembali && !kembali.value) {
-            kembali.value = element.value;
+        if (form) {
+            clearDateError(form);
+            clearJamError(form);
         }
-    });
-
-    document.addEventListener('change', function(event) {
-        var element = event.target;
-
-        if (!element.matches('input[name="tanggal_mulai"], input[name="tanggal_selesai"]')) return;
-
-        var form = sewaFormOf(element);
-
-        if (form) clearDateError(form);
     });
 
     document.addEventListener('submit', function(event) {
@@ -1134,10 +1109,13 @@ function openSewaPopup() {
 
         var mulai = form.querySelector('input[name="tanggal_mulai"]');
         var selesai = form.querySelector('input[name="tanggal_selesai"]');
+        var jamAmbil = form.querySelector('input[name="jam_ambil"]');
+        var jamKembali = form.querySelector('input[name="jam_kembali"]');
 
         if (!mulai || !selesai) return;
 
         clearDateError(form);
+        clearJamError(form);
 
         if (mulai.value && selesai.value && selesai.value <= mulai.value) {
             event.preventDefault();
@@ -1148,6 +1126,17 @@ function openSewaPopup() {
             note.textContent = 'Tanggal selesai harus setelah tanggal mulai.';
 
             selesai.after(note);
+        }
+
+        if (jamAmbil && jamKembali && (!/^\d{2}:\d{2}$/.test(jamAmbil.value) || !/^\d{2}:\d{2}$/.test(jamKembali.value))) {
+            event.preventDefault();
+            event.stopPropagation();
+
+            var jamNote = document.createElement('div');
+            jamNote.className = 'sewa-jam-error text-danger small mt-1';
+            jamNote.textContent = 'Jam ambil dan jam kembali wajib diisi dengan benar.';
+
+            jamKembali.after(jamNote);
         }
     }, true);
 })();

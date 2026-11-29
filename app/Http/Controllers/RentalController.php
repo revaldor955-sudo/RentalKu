@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Mobil;
+use App\Models\MetodePembayaran;
+use App\Models\Pembayaran;
 use App\Models\Rental;
 use App\Models\Supir;
 use App\Models\Kupon;
@@ -41,23 +43,23 @@ class RentalController extends Controller
             [
                 'tanggal_mulai' => ['required', 'date', 'after_or_equal:today'],
                 'tanggal_selesai' => ['required', 'date', 'after:tanggal_mulai'],
+                'jam_ambil' => ['required', 'date_format:H:i'],
+                'jam_kembali' => ['required', 'date_format:H:i'],
                 'supir_id' => ['nullable', 'exists:supirs,id'],
                 'kode_promo' => ['nullable', 'string', 'max:50'],
                 'catatan' => ['nullable', 'string', 'max:500'],
-                'cabang_ambil_id' => ['required', 'exists:cabangs,id'],
-                'cabang_kembali_id' => ['required', 'exists:cabangs,id'],
             ],
             [
                 'tanggal_mulai.required' => 'Tanggal mulai wajib diisi.',
                 'tanggal_mulai.after_or_equal' => 'Tanggal mulai tidak boleh sebelum hari ini.',
                 'tanggal_selesai.required' => 'Tanggal selesai wajib diisi.',
                 'tanggal_selesai.after' => 'Tanggal selesai harus setelah tanggal mulai.',
+                'jam_ambil.required' => 'Jam ambil wajib diisi.',
+                'jam_ambil.date_format' => 'Format jam ambil tidak valid.',
+                'jam_kembali.required' => 'Jam kembali wajib diisi.',
+                'jam_kembali.date_format' => 'Format jam kembali tidak valid.',
                 'supir_id.exists' => 'Supir yang dipilih tidak tersedia.',
                 'catatan.max' => 'Catatan maksimal 500 karakter.',
-                'cabang_ambil_id.required' => 'Cabang ambil wajib dipilih.',
-                'cabang_ambil_id.exists' => 'Cabang ambil tidak valid.',
-                'cabang_kembali_id.required' => 'Cabang kembali wajib dipilih.',
-                'cabang_kembali_id.exists' => 'Cabang kembali tidak valid.',
             ],
         );
 
@@ -177,7 +179,14 @@ class RentalController extends Controller
             $diskon = $promoResult['diskon'];
         }
 
-        $totalHarga = max(0, $subtotalSewa + $deposit - $diskon);
+        $tagihan = $this->hitungTagihan($subtotalMobil, $subtotalSupir, $diskon, $deposit);
+
+        if ($error = $this->guardPembayaran($tagihan)) {
+            return $this->errorResponse($request, $error);
+        }
+
+        $dp = $tagihan['dp'];
+        $totalHarga = $tagihan['biaya_rental'];
 
         /*
         |--------------------------------------------------------------------------
@@ -185,24 +194,40 @@ class RentalController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $rental = DB::transaction(function () use ($validated, $mobil, $tanggalMulai, $tanggalSelesai, $jumlahHari, $hargaPerhari, $deposit, $subtotalMobil, $subtotalSupir, $totalHarga, $diskon, $kodePromo, $supir, $kupon) {
+        $metodeDp = MetodePembayaran::whereNull('cabang_id')
+            ->orderBy('id')
+            ->first() ?? MetodePembayaran::orderBy('id')->first();
+
+        $rental = DB::transaction(function () use ($validated, $mobil, $tanggalMulai, $tanggalSelesai, $jumlahHari, $hargaPerhari, $dp, $subtotalMobil, $subtotalSupir, $totalHarga, $diskon, $kodePromo, $supir, $kupon, $metodeDp) {
             $rental = Rental::create([
                 'user_id' => auth()->id(),
                 'mobil_id' => $mobil->id,
-                'cabang_ambil_id' => $validated['cabang_ambil_id'],
-                'cabang_kembali_id' => $validated['cabang_kembali_id'],
                 'tanggal_mulai' => $tanggalMulai->format('Y-m-d'),
                 'tanggal_selesai' => $tanggalSelesai->format('Y-m-d'),
+                'jam_ambil' => $validated['jam_ambil'],
+                'jam_kembali' => $validated['jam_kembali'],
                 'jumlah_hari' => $jumlahHari,
                 'harga_perhari' => $hargaPerhari,
                 'subtotal' => $subtotalMobil,
-                'deposit' => $deposit,
+                'deposit' => $dp,
                 'kode_promo' => $kodePromo,
                 'diskon' => $diskon,
                 'total_harga' => $totalHarga,
                 'status' => 'Menunggu',
                 'catatan' => $validated['catatan'] ?? null,
             ]);
+
+            if ($dp > 0 && $metodeDp) {
+                Pembayaran::create([
+                    'rental_id' => $rental->id,
+                    'metode_pembayaran_id' => $metodeDp->id,
+                    'tanggal_bayar' => now()->toDateString(),
+                    'jumlah' => $dp,
+                    'bukti' => null,
+                    'status' => 'Disetujui',
+                    'catatan' => Pembayaran::CATATAN_DP,
+                ]);
+            }
 
             if ($supir) {
                 $rental->supirs()->attach($supir->id, [
@@ -289,23 +314,23 @@ class RentalController extends Controller
             [
                 'tanggal_mulai' => ['required', 'date', 'after_or_equal:today'],
                 'tanggal_selesai' => ['required', 'date', 'after:tanggal_mulai'],
+                'jam_ambil' => ['required', 'date_format:H:i'],
+                'jam_kembali' => ['required', 'date_format:H:i'],
                 'supir_id' => ['nullable', 'exists:supirs,id'],
                 'kode_promo' => ['nullable', 'string', 'max:50'],
                 'catatan' => ['nullable', 'string', 'max:500'],
-                'cabang_ambil_id' => ['required', 'exists:cabangs,id'],
-                'cabang_kembali_id' => ['required', 'exists:cabangs,id'],
             ],
             [
                 'tanggal_mulai.required' => 'Tanggal mulai wajib diisi.',
                 'tanggal_mulai.after_or_equal' => 'Tanggal mulai tidak boleh sebelum hari ini.',
                 'tanggal_selesai.required' => 'Tanggal selesai wajib diisi.',
                 'tanggal_selesai.after' => 'Tanggal selesai harus setelah tanggal mulai.',
+                'jam_ambil.required' => 'Jam ambil wajib diisi.',
+                'jam_ambil.date_format' => 'Format jam ambil tidak valid.',
+                'jam_kembali.required' => 'Jam kembali wajib diisi.',
+                'jam_kembali.date_format' => 'Format jam kembali tidak valid.',
                 'supir_id.exists' => 'Supir yang dipilih tidak tersedia.',
                 'catatan.max' => 'Catatan maksimal 500 karakter.',
-                'cabang_ambil_id.required' => 'Cabang ambil wajib dipilih.',
-                'cabang_ambil_id.exists' => 'Cabang ambil tidak valid.',
-                'cabang_kembali_id.required' => 'Cabang kembali wajib dipilih.',
-                'cabang_kembali_id.exists' => 'Cabang kembali tidak valid.',
             ],
         );
 
@@ -386,15 +411,21 @@ class RentalController extends Controller
             $diskon = $promoResult['diskon'];
         }
 
-        $totalHarga = max(0, $subtotalSewa + $deposit - $diskon);
+        $tagihan = $this->hitungTagihan($subtotalMobil, $subtotalSupir, $diskon, $deposit);
+
+        if ($error = $this->guardPembayaran($tagihan)) {
+            return $isAjax
+                ? response()->json(['success' => false, 'message' => $error, 'tagihan' => $tagihan], 422)
+                : back()->with('error', $error)->withInput();
+        }
 
         session([
             'checkout_rental' => [
                 'mobil_id' => $mobil->id,
-                'cabang_ambil_id' => $validated['cabang_ambil_id'],
-                'cabang_kembali_id' => $validated['cabang_kembali_id'],
                 'tanggal_mulai' => $validated['tanggal_mulai'],
                 'tanggal_selesai' => $validated['tanggal_selesai'],
+                'jam_ambil' => $validated['jam_ambil'],
+                'jam_kembali' => $validated['jam_kembali'],
                 'jumlah_hari' => $jumlahHari,
                 'supir_id' => $validated['supir_id'] ?? null,
                 'kode_promo' => $kodePromo,
@@ -402,9 +433,11 @@ class RentalController extends Controller
                 'harga_perhari' => $hargaPerhari,
                 'subtotal_mobil' => $subtotalMobil,
                 'subtotal_supir' => $subtotalSupir,
-                'deposit' => $deposit,
+                'deposit' => $tagihan['dp'],
                 'diskon' => $diskon,
-                'total_harga' => $totalHarga,
+                'total_harga' => $tagihan['biaya_rental'],
+                'wajib_bayar_sekarang' => $tagihan['wajib_bayar_sekarang'],
+                'sisa_setelah_dp' => $tagihan['sisa_setelah_dp'],
             ],
         ]);
 
@@ -425,13 +458,17 @@ class RentalController extends Controller
                 'jumlahHari' => $jumlahHari,
                 'subtotalMobil' => $subtotalMobil,
                 'subtotalSupir' => $subtotalSupir,
-                'deposit' => $deposit,
                 'diskon' => $diskon,
-                'totalHarga' => $totalHarga,
-                'checkout' => [
-                    'tanggal_mulai' => $validated['tanggal_mulai'],
-                    'tanggal_selesai' => $validated['tanggal_selesai'],
-                    'supir_id' => $validated['supir_id'] ?? null,
+                'biayaRental' => $tagihan['biaya_rental'],
+                'dp' => $tagihan['dp'],
+                'wajibBayar' => $tagihan['wajib_bayar_sekarang'],
+                'sisaSetelahDp' => $tagihan['sisa_setelah_dp'],
+                    'checkout' => [
+                        'tanggal_mulai' => $validated['tanggal_mulai'],
+                        'tanggal_selesai' => $validated['tanggal_selesai'],
+                        'jam_ambil' => $validated['jam_ambil'],
+                        'jam_kembali' => $validated['jam_kembali'],
+                        'supir_id' => $validated['supir_id'] ?? null,
                     'kode_promo' => $validated['kode_promo'] ?? '',
                     'catatan' => $validated['catatan'] ?? '',
                 ],
@@ -441,6 +478,8 @@ class RentalController extends Controller
                 'success' => true,
                 'message' => 'Data checkout berhasil disiapkan.',
                 'html' => $html,
+                'diskon' => $diskon,
+                'tagihan' => $tagihan,
             ]);
         }
 
@@ -462,27 +501,46 @@ class RentalController extends Controller
             return redirect()->route('home')->with('error', 'Data checkout tidak sesuai dengan mobil.');
         }
 
+        $checkout['jam_ambil'] = $checkout['jam_ambil'] ?? '09:00';
+        $checkout['jam_kembali'] = $checkout['jam_kembali'] ?? '17:00';
+
         $supir = null;
 
         if (!empty($checkout['supir_id'])) {
             $supir = Supir::find($checkout['supir_id']);
         }
 
-        $cabangAmbil = \App\Models\Cabang::find($checkout['cabang_ambil_id'] ?? null);
-        $cabangKembali = \App\Models\Cabang::find($checkout['cabang_kembali_id'] ?? null);
+        $cabang = $mobil->cabang;
+
+        $tagihan = $this->hitungTagihan(
+            (float) ($checkout['subtotal_mobil'] ?? 0),
+            (float) ($checkout['subtotal_supir'] ?? 0),
+            (float) ($checkout['diskon'] ?? 0),
+            (float) ($checkout['deposit'] ?? 0),
+        );
+
+        session([
+            'checkout_rental' => array_merge($checkout, [
+                'deposit' => $tagihan['dp'],
+                'total_harga' => $tagihan['biaya_rental'],
+                'wajib_bayar_sekarang' => $tagihan['wajib_bayar_sekarang'],
+                'sisa_setelah_dp' => $tagihan['sisa_setelah_dp'],
+            ]),
+        ]);
 
         return view('customer.checkout', [
             'mobil' => $mobil,
-            'checkout' => $checkout,
+            'checkout' => session('checkout_rental'),
             'supir' => $supir,
-            'cabangAmbil' => $cabangAmbil,
-            'cabangKembali' => $cabangKembali,
+            'cabang' => $cabang,
             'jumlahHari' => $checkout['jumlah_hari'] ?? 0,
             'subtotalMobil' => $checkout['subtotal_mobil'] ?? 0,
             'subtotalSupir' => $checkout['subtotal_supir'] ?? 0,
-            'deposit' => $checkout['deposit'] ?? 0,
+            'dp' => $tagihan['dp'],
             'diskon' => $checkout['diskon'] ?? 0,
-            'totalHarga' => $checkout['total_harga'] ?? 0,
+            'biayaRental' => $tagihan['biaya_rental'],
+            'wajibBayar' => $tagihan['wajib_bayar_sekarang'],
+            'sisaSetelahDp' => $tagihan['sisa_setelah_dp'],
         ]);
     }
 
@@ -513,11 +571,11 @@ class RentalController extends Controller
         $request->merge([
             'tanggal_mulai' => $checkout['tanggal_mulai'],
             'tanggal_selesai' => $checkout['tanggal_selesai'],
+            'jam_ambil' => $checkout['jam_ambil'] ?? '09:00',
+            'jam_kembali' => $checkout['jam_kembali'] ?? '17:00',
             'supir_id' => $checkout['supir_id'] ?? null,
             'kode_promo' => $request->input('kode_promo', $checkout['kode_promo'] ?? null),
             'catatan' => $checkout['catatan'] ?? null,
-            'cabang_ambil_id' => $checkout['cabang_ambil_id'] ?? null,
-            'cabang_kembali_id' => $checkout['cabang_kembali_id'] ?? null,
         ]);
 
         $response = $this->store($request, $mobil);
@@ -555,7 +613,10 @@ class RentalController extends Controller
      */
     public function data(Request $request)
     {
-        $query = Rental::query()->leftJoin('users', 'rentals.user_id', '=', 'users.id')->leftJoin('mobils', 'rentals.mobil_id', '=', 'mobils.id')->select('rentals.*', 'users.name as user_name', 'users.email as user_email', 'mobils.name as mobil_name', 'mobils.plate_number as mobil_plate');
+        $query = Rental::with('supirs')
+            ->leftJoin('users', 'rentals.user_id', '=', 'users.id')
+            ->leftJoin('mobils', 'rentals.mobil_id', '=', 'mobils.id')
+            ->select('rentals.*', 'users.name as user_name', 'users.email as user_email', 'mobils.name as mobil_name', 'mobils.plate_number as mobil_plate');
 
         /*
     |--------------------------------------------------------------------------
@@ -648,11 +709,17 @@ class RentalController extends Controller
 
                 'tanggal_selesai' => $rental->tanggal_selesai ? Carbon::parse($rental->tanggal_selesai)->format('d/m/Y') : '-',
 
+                'jam_ambil' => $rental->jam_ambil ?: '-',
+
+                'jam_kembali' => $rental->jam_kembali ?: '-',
+
                 'jumlah_hari' => $rental->jumlah_hari,
 
-                'total_harga' => (float) $rental->total_harga,
+                'total_harga' => $rental->rincianBiaya()['biaya_rental'],
 
                 'status' => $rental->status,
+
+                'sudah_dikembalikan' => $rental->tanggal_dikembalikan !== null,
             ];
         });
 
@@ -697,69 +764,7 @@ class RentalController extends Controller
             );
         }
 
-        $rental->load(['user', 'mobil', 'cabangAmbil', 'cabangKembali', 'pembayaran.metodePembayaran', 'rating', 'supirs']);
-
-        $supirs = $rental->supirs
-            ->map(function ($supir) {
-                return [
-                    'id' => $supir->id,
-                    'nama' => $supir->nama ?? '-',
-                    'tarif_perhari' => (float) ($supir->pivot->tarif_perhari ?? ($supir->tarif_perhari ?? 0)),
-                    'subtotal' => (float) ($supir->pivot->sub_total ?? 0),
-                ];
-            })
-            ->values();
-
-        $pembayaran = $rental->pembayaran;
-
-        return response()->json([
-            'id' => $rental->id,
-
-            // Informasi pelanggan
-            'pelanggan' => $rental->user->name ?? '-',
-            'email' => $rental->user->email ?? '-',
-            'telepon' => $rental->user->phone ?? '-',
-            'alamat' => $rental->user->address ?? '-',
-
-            // Informasi mobil
-            'mobil' => $rental->mobil->name ?? '-',
-            'plat' => $rental->mobil->plate_number ?? '-',
-            'mobil_image' => $rental->mobil && $rental->mobil->image ? asset($rental->mobil->image) : null,
-
-            // Periode penyewaan
-            'tanggal_mulai' => $rental->tanggal_mulai ? Carbon::parse($rental->tanggal_mulai)->format('d/m/Y') : '-',
-
-            'tanggal_selesai' => $rental->tanggal_selesai ? Carbon::parse($rental->tanggal_selesai)->format('d/m/Y') : '-',
-
-            'jumlah_hari' => (int) ($rental->jumlah_hari ?? 0),
-
-            // Informasi cabang
-            'cabang_ambil' => $rental->cabangAmbil->name ?? '-',
-            'cabang_kembali' => $rental->cabangKembali->name ?? '-',
-
-            // Rincian biaya
-            'harga_perhari' => (float) ($rental->harga_perhari ?? 0),
-            'subtotal' => (float) ($rental->subtotal ?? 0),
-            'deposit' => (float) ($rental->deposit ?? 0),
-            'kode_promo' => $rental->kode_promo ?? '-',
-            'diskon' => (float) ($rental->diskon ?? 0),
-            'total_harga' => (float) ($rental->total_harga ?? 0),
-
-            // Informasi tambahan
-            'status' => $rental->status,
-            'catatan' => $rental->catatan ?? '-',
-            'supirs' => $supirs,
-            'pembayaran' => $pembayaran
-                ? [
-                    'metode' => $pembayaran->metodePembayaran->name ?? '-',
-                    'tanggal_bayar' => $pembayaran->tanggal_bayar ? Carbon::parse($pembayaran->tanggal_bayar)->format('d/m/Y') : '-',
-                    'jumlah' => (float) $pembayaran->jumlah,
-                    'status' => $pembayaran->status,
-                    'bukti_url' => $pembayaran->bukti ? asset('storage/' . $pembayaran->bukti) : null,
-                ]
-                : null,
-            'rating' => $rental->rating,
-        ]);
+        return response()->json($rental->detailPayload());
     }
 
     /**
@@ -902,6 +907,27 @@ class RentalController extends Controller
     }
 
     /**
+     * Pisahkan biaya rental dari uang muka.
+     */
+    private function hitungTagihan(float $subtotalMobil, float $subtotalSupir, float $diskon, float $deposit): array
+    {
+        return Rental::hitungRincian($subtotalMobil, $subtotalSupir, $diskon, $deposit);
+    }
+
+    private function guardPembayaran(array $tagihan): ?string
+    {
+        if ($tagihan['biaya_rental'] <= 0) {
+            return 'Total biaya rental menjadi Rp 0 setelah diskon. Promo tidak dapat diterapkan.';
+        }
+
+        if ($tagihan['wajib_bayar_sekarang'] <= 0) {
+            return 'Uang muka tidak tersedia. Silakan hubungi admin.';
+        }
+
+        return null;
+    }
+
+    /**
      * Validasi dan hitung promo
      */
     private function calculatePromo(string $kodePromo, float $subtotalSewa): array
@@ -941,7 +967,8 @@ class RentalController extends Controller
         if ($subtotalSewa < (float) $kupon->minimal_pembelian) {
             return [
                 'success' => false,
-                'message' => 'Minimal pembelian untuk promo belum terpenuhi.',
+                'message' => 'Minimal pembelian ' . $kodePromo . ' adalah Rp '
+                    . number_format((float) $kupon->minimal_pembelian, 0, ',', '.') . '.',
             ];
         }
 

@@ -115,22 +115,50 @@
         <span class="cs-value">{{ \Carbon\Carbon::parse($checkout['tanggal_selesai'] ?? now())->format('d/m/Y') }}</span>
     </div>
     <div class="cs-row">
+        <span class="cs-label">Jam Ambil</span>
+        <span class="cs-value">{{ $checkout['jam_ambil'] ?? '-' }}</span>
+    </div>
+    <div class="cs-row">
+        <span class="cs-label">Jam Kembali</span>
+        <span class="cs-value">{{ $checkout['jam_kembali'] ?? '-' }}</span>
+    </div>
+    <div class="cs-row">
         <span class="cs-label">Jumlah Hari</span>
         <span class="cs-value">{{ $jumlahHari }} hari</span>
     </div>
     <div class="cs-row">
-        <span class="cs-label">Harga Mobil</span>
+        <span class="cs-label">Subtotal Mobil</span>
         <span class="cs-value">Rp {{ number_format($subtotalMobil, 0, ',', '.') }}</span>
     </div>
-    @if($subtotalSupir > 0)
+    <div class="cs-row">
+        <span class="cs-label">Opsi Supir</span>
+        <span class="cs-value">{{ $supir ? 'Dengan Supir' : 'Tanpa Supir (Lepas Kunci)' }}</span>
+    </div>
+    @if($supir)
+    <div class="cs-row">
+        <span class="cs-label">Nama Supir</span>
+        <span class="cs-value">{{ $supir->name ?? '-' }}</span>
+    </div>
+    @endif
     <div class="cs-row">
         <span class="cs-label">Biaya Supir</span>
         <span class="cs-value">Rp {{ number_format($subtotalSupir, 0, ',', '.') }}</span>
     </div>
-    @endif
     <div class="cs-row">
-        <span class="cs-label">Deposit</span>
-        <span class="cs-value">Rp {{ number_format($deposit, 0, ',', '.') }}</span>
+        <span class="cs-label">Subtotal Rental</span>
+        <span class="cs-value">Rp {{ number_format($subtotalMobil + $subtotalSupir, 0, ',', '.') }}</span>
+    </div>
+    <div class="cs-row">
+        <span class="cs-label">Kode Promo</span>
+        <span class="cs-value">{{ $checkout['kode_promo'] ?? '-' }}</span>
+    </div>
+    <div class="cs-row text-success">
+        <span class="cs-label">Diskon</span>
+        <strong>{{ ($diskon ?? 0) > 0 ? '− Rp ' . number_format($diskon, 0, ',', '.') : 'Rp 0' }}</strong>
+    </div>
+    <div class="cs-row">
+        <span class="cs-label">DP (uang muka)</span>
+        <span class="cs-value">Rp {{ number_format($dp, 0, ',', '.') }}</span>
     </div>
 
     {{-- Promo input --}}
@@ -147,29 +175,34 @@
         <div id="cs-promo-message" class="mt-2 small"></div>
     </div>
 
-    @if($diskon > 0)
-    <div class="cs-row text-success">
-        <span class="cs-label">Diskon Promo</span>
-        <strong>- Rp {{ number_format($diskon, 0, ',', '.') }}</strong>
-    </div>
-    @endif
-
     {{-- Total --}}
     <div class="cs-total-box">
         <div class="d-flex justify-content-between align-items-center">
-            <span class="cs-total-label">Total Harga</span>
-            <span class="cs-total-price">Rp {{ number_format($totalHarga, 0, ',', '.') }}</span>
+            <span class="cs-total-label">Total Biaya Rental (setelah diskon)</span>
+            <span class="cs-total-price">Rp {{ number_format($biayaRental, 0, ',', '.') }}</span>
+        </div>
+        <div class="d-flex justify-content-between mt-2">
+            <span class="cs-total-label">Wajib Bayar Sekarang</span>
+            <span class="cs-value">Rp {{ number_format($wajibBayar, 0, ',', '.') }}</span>
+        </div>
+        <div class="d-flex justify-content-between mt-1">
+            <span class="cs-total-label">Sisa Pembayaran</span>
+            <span class="cs-value">Rp {{ number_format($sisaSetelahDp, 0, ',', '.') }}</span>
         </div>
     </div>
 
     {{-- Actions --}}
-    <form id="checkoutConfirmForm" action="{{ route('rentals.checkout.confirm', $mobil->id) }}" method="POST" class="mt-4">
+    <form id="checkoutConfirmForm" action="{{ route('rentals.checkout.confirm', $mobil) }}" method="POST" class="mt-4">
         @csrf
         <input type="hidden" name="kode_promo" id="cs-hidden-promo" value="{{ $checkout['kode_promo'] ?? '' }}">
+        @if($wajibBayar > 0 && $biayaRental > 0)
         <button type="submit" class="cs-btn-confirm">
             <i class="bi bi-check-circle me-2"></i>
             Konfirmasi Rental
         </button>
+        @else
+        <div class="alert alert-warning mb-0">Pembayaran tidak valid. Total biaya rental atau DP bernilai Rp 0 — hubungi admin.</div>
+        @endif
     </form>
     <button type="button" class="cs-btn-back" onclick="backToSewaForm()">
         <i class="bi bi-arrow-left me-1"></i>
@@ -191,16 +224,18 @@
                 'X-CSRF-TOKEN': '{{ csrf_token() }}'
             },
             data: {
-                tanggal_mulai: '{{ $checkout['tanggal_mulai'] ?? '' }}',
-                tanggal_selesai: '{{ $checkout['tanggal_selesai'] ?? '' }}',
-                supir_id: '{{ $checkout['supir_id'] ?? '' }}',
+                tanggal_mulai: @json($checkout['tanggal_mulai'] ?? ''),
+                tanggal_selesai: @json($checkout['tanggal_selesai'] ?? ''),
+                jam_ambil: @json($checkout['jam_ambil'] ?? '09:00'),
+                jam_kembali: @json($checkout['jam_kembali'] ?? '17:00'),
+                supir_id: @json($checkout['supir_id'] ?? ''),
                 kode_promo: kode,
-                catatan: '{{ $checkout['catatan'] ?? '' }}'
+                catatan: @json($checkout['catatan'] ?? '')
             },
             success: function(res) {
                 if (res.success && res.html) {
                     $('#swal2-html-container').html(res.html);
-                    $('#cs-promo-message').html('<span class="text-success"><i class="bi bi-check-circle me-1"></i>Promo berhasil diterapkan.</span>');
+                    $('#cs-promo-message').html('<span class="text-success"><i class="bi bi-check-circle me-1"></i>Diskon Rp ' + Number(res.diskon || 0).toLocaleString('id-ID') + ' diterapkan.</span>');
                 } else {
                     $('#cs-promo-message').html('<span class="text-danger">' + (res.message || 'Promo tidak valid.') + '</span>');
                 }

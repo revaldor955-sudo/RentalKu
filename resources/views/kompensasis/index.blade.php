@@ -725,7 +725,7 @@
                                 </div>
 
                                 <div class="col-4">
-                                    <small class="text-muted d-block">Deposit</small>
+                                    <small class="text-muted d-block">DP (Down Payment)</small>
                                     <span class="fw-semibold small" id="detailDeposit">-</span>
                                 </div>
                             </div>
@@ -1435,7 +1435,7 @@
                 }
                 stat('Harga / hari', formatRupiah(r.harga_perhari));
                 stat('Total', formatRupiah(r.total_harga), 'total');
-                stat('Deposit', formatRupiah(r.deposit));
+                stat('DP (Down Payment)', formatRupiah(r.deposit));
 
                 $card.addClass('show');
             }

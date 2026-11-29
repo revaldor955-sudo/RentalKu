@@ -118,6 +118,12 @@
             padding: 24px;
         }
 
+        .swal-rincian {
+            max-height: calc(100dvh - 2rem);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+
         @media (max-width: 1024px) {
             .page-content {
                 padding: 16px;
@@ -200,7 +206,7 @@
                             </th>
 
                             <th>
-                                Tanggal Sewa
+                                Tanggal &amp; Jam Sewa
                             </th>
 
                             <th>
@@ -208,14 +214,14 @@
                             </th>
 
                             <th>
-                                Total
+                                Total Biaya Rental
                             </th>
 
                             <th>
                                 Status
                             </th>
 
-                            <th class="text-end pe-4">
+                            <th class="text-start pe-4">
                                 Aksi
                             </th>
 
@@ -267,7 +273,7 @@
 <div class="modal fade" id="detailRentalModal" tabindex="-1" aria-labelledby="detailRentalModalLabel"
     aria-hidden="true">
 
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
 
         <div class="modal-content">
 
@@ -294,7 +300,7 @@
                     <div class="row g-3">
 
                         <div class="col-md-6">
-                            <div class="border rounded-3 p-3 h-100">
+                            <div class="card-custom p-3 h-100">
                                 <small class="text-muted fw-bold text-uppercase">Pelanggan</small>
                                 <h6 class="fw-bold mb-1" id="rd-pelanggan">-</h6>
                                 <small class="text-muted" id="rd-email">-</small>
@@ -302,7 +308,7 @@
                         </div>
 
                         <div class="col-md-6">
-                            <div class="border rounded-3 p-3 h-100">
+                            <div class="card-custom p-3 h-100">
                                 <small class="text-muted fw-bold text-uppercase">Mobil</small>
                                 <div class="d-flex align-items-center gap-3 mt-2">
                                     <img id="rd-mobil-img" src="" alt="Mobil" class="rounded-3" style="width: 80px; height: 60px; object-fit: cover; display: none;">
@@ -315,59 +321,100 @@
                         </div>
 
                         <div class="col-md-6">
-                            <div class="border rounded-3 p-3">
+                            <div class="card-custom p-3">
                                 <small class="text-muted fw-bold text-uppercase">Periode Sewa</small>
                                 <div class="fw-semibold" id="rd-tanggal">-</div>
-                                <small class="text-muted" id="rd-jumlah-hari">-</small>
+                                <small class="text-muted d-block" id="rd-jam">-</small>
+                                <small class="text-muted d-block" id="rd-jumlah-hari">-</small>
                             </div>
                         </div>
 
                         <div class="col-md-6">
-                            <div class="border rounded-3 p-3">
+                            <div class="card-custom p-3">
                                 <small class="text-muted fw-bold text-uppercase">Cabang</small>
                                 <div class="fw-semibold">
-                                    <i class="bi bi-box-arrow-in-right me-1"></i>
-                                    <span id="rd-cabang-ambil">-</span>
-                                </div>
-                                <div class="fw-semibold">
-                                    <i class="bi bi-box-arrow-right me-1"></i>
-                                    <span id="rd-cabang-kembali">-</span>
+                                    <i class="bi bi-geo-alt me-1"></i>
+                                    <span id="rd-cabang">-</span>
                                 </div>
                             </div>
                         </div>
 
-                        <div class="col-md-6">
-                            <div class="border rounded-3 p-3">
+                        <div class="col-12">
+                            <div class="card-custom p-3">
                                 <small class="text-muted fw-bold text-uppercase">Rincian Biaya</small>
                                 <div class="d-flex justify-content-between">
                                     <small class="text-muted">Harga per hari</small>
                                     <small id="rd-harga-perhari">-</small>
                                 </div>
                                 <div class="d-flex justify-content-between">
-                                    <small class="text-muted">Subtotal</small>
+                                    <small class="text-muted">Subtotal Mobil</small>
+                                    <small id="rd-subtotal-mobil">-</small>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <small class="text-muted">Opsi Supir</small>
+                                    <small id="rd-opsi-supir">-</small>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <small class="text-muted">Nama Supir</small>
+                                    <small id="rd-nama-supir">-</small>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <small class="text-muted">Biaya Supir</small>
+                                    <small id="rd-biaya-supir">-</small>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <small class="text-muted">Subtotal Rental</small>
                                     <small id="rd-subtotal">-</small>
                                 </div>
                                 <div class="d-flex justify-content-between">
-                                    <small class="text-muted">Deposit</small>
-                                    <small id="rd-deposit">-</small>
+                                    <small class="text-muted">Kode Promo</small>
+                                    <small id="rd-kode-promo">-</small>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <small class="text-muted">Diskon</small>
+                                    <small id="rd-diskon">-</small>
                                 </div>
                                 <hr class="my-2">
-                                <div class="d-flex justify-content-between fw-bold">
-                                    <span>Total</span>
-                                    <span id="rd-total">-</span>
+                                <div class="d-flex justify-content-between">
+                                    <span class="fw-bold">Total Biaya Rental</span>
+                                    <span id="rd-total" class="text-success fw-bold">-</span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <small class="text-muted">DP (uang muka)</small>
+                                    <small id="rd-dp">-</small>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <small class="text-muted">Wajib Bayar Sekarang</small>
+                                    <small id="rd-wajib-bayar">-</small>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span class="fw-bold">Sisa Pembayaran</span>
+                                    <span id="rd-sisa" class="text-success fw-bold">-</span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <small class="text-muted">Total Dibayar</small>
+                                    <small id="rd-total-dibayar">-</small>
                                 </div>
                             </div>
                         </div>
 
                         <div class="col-md-6">
-                            <div class="border rounded-3 p-3">
+                            <div class="card-custom p-3">
                                 <small class="text-muted fw-bold text-uppercase">Status</small>
                                 <div id="rd-status">-</div>
+                                <div class="d-flex justify-content-between align-items-center gap-2 mt-2">
+                                    <small class="text-muted">Status DP</small>
+                                    <div id="rd-status-dp">-</div>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center gap-2">
+                                    <small class="text-muted">Status Pelunasan</small>
+                                    <div id="rd-status-pembayaran">-</div>
+                                </div>
                             </div>
                         </div>
 
                         <div class="col-12">
-                            <div class="border rounded-3 p-3">
+                            <div class="card-custom p-3">
                                 <small class="text-muted fw-bold text-uppercase">Pembayaran</small>
 
                                 <div id="rd-pembayaran-empty" class="text-muted small mt-2">
@@ -376,6 +423,11 @@
 
                                 <div id="rd-pembayaran-content" class="d-none">
                                     <div class="row g-2 mt-1">
+                                        <div class="col-sm-6">
+                                            <small class="text-muted d-block">Jenis</small>
+                                            <span class="fw-semibold" id="rd-pembayaran-jenis">-</span>
+                                        </div>
+
                                         <div class="col-sm-6">
                                             <small class="text-muted d-block">Metode</small>
                                             <span class="fw-semibold" id="rd-pembayaran-metode">-</span>
@@ -408,7 +460,7 @@
                         </div>
 
                         <div class="col-12">
-                            <div class="border rounded-3 p-3">
+                            <div class="card-custom p-3">
                                 <small class="text-muted fw-bold text-uppercase">Catatan</small>
                                 <p class="mb-0" id="rd-catatan">-</p>
                             </div>
@@ -493,13 +545,26 @@
                 row('Mobil', escapeHtml(d.mobil)) +
                 row('Plat Nomor', escapeHtml(d.plat)) +
                 row('Tanggal Sewa', escapeHtml(d.tanggal_mulai) + ' s/d ' + escapeHtml(d.tanggal_selesai)) +
+                row('Jam Serah Terima', escapeHtml(d.jam_ambil) + ' - ' + escapeHtml(d.jam_kembali)) +
                 row('Lama Sewa', escapeHtml(d.jumlah_hari) + ' hari') +
-                row('Cabang Ambil', escapeHtml(d.cabang_ambil)) +
-                row('Cabang Kembali', escapeHtml(d.cabang_kembali)) +
+                row('Cabang', escapeHtml(d.cabang)) +
                 row('Harga / Hari', formatRupiah(d.harga_perhari)) +
-                row('Subtotal', formatRupiah(d.subtotal)) +
-                row('Deposit', formatRupiah(d.deposit)) +
-                row('Total', '<span class="text-success">' + formatRupiah(d.total_harga) + '</span>') +
+                row('Subtotal Mobil', formatRupiah(d.subtotal_mobil)) +
+                row('Opsi Supir', escapeHtml(d.opsi_supir)) +
+                (d.nama_supir && d.nama_supir !== '-'
+                    ? row('Nama Supir', escapeHtml(d.nama_supir))
+                    : '') +
+                row('Biaya Supir', formatRupiah(d.subtotal_supir)) +
+                row('Subtotal Rental', formatRupiah(d.subtotal)) +
+                row('Kode Promo', escapeHtml(d.kode_promo)) +
+                row('Diskon', Number(d.diskon) > 0 ? '− ' + formatRupiah(d.diskon) : formatRupiah(0)) +
+                row('Total Biaya Rental', '<span class="text-success">' + formatRupiah(d.biaya_rental) + '</span>') +
+                row('DP (uang muka)', formatRupiah(d.dp)) +
+                row('Wajib Bayar Sekarang', formatRupiah(d.wajib_bayar_sekarang)) +
+                row('Sisa Pembayaran', '<span class="text-success">' + formatRupiah(d.sisa_setelah_dp) + '</span>') +
+                row('Total Dibayar', formatRupiah(d.total_dibayar)) +
+                row('Status DP', statusBadge(d.status_dp)) +
+                row('Status Pelunasan', statusBadge(d.status_pembayaran, labelPelunasan(d.status_pembayaran))) +
                 row('Status Saat Ini', statusBadge(d.status)) +
 
                 '<div class="mt-3">' +
@@ -537,12 +602,32 @@ const confirmColors = {
             headers: { 'Accept': 'application/json' },
             success: function(d) {
 
+                if (status === 'Selesai' && !d.sudah_dikembalikan) {
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'Mobil belum ditandai dikembalikan',
+                        html: 'Tandai pengembalian mobil di menu <b>Pengembalian</b> terlebih dahulu, lalu ulangi penyelesaian rental ini.',
+                        showCancelButton: true,
+                        confirmButtonText: 'Buka Pengembalian',
+                        cancelButtonText: 'Tutup',
+                        confirmButtonColor: '#198754',
+                        cancelButtonColor: '#6c757d',
+                        reverseButtons: true,
+                    }).then(function(result) {
+                        if (result.isConfirmed) {
+                            window.location.href = "{{ route('pengembalian.index') }}";
+                        }
+                    });
+                    return;
+                }
+
                 // 2. Tampilkan detail + konfirmasi
                 Swal.fire({
                     title: titles[status] || 'Ubah Status Rental?',
                     html: buildRentalConfirmHtml(d, status),
                     icon: status === 'Ditolak' ? 'warning' : 'question',
-                    width: 520,
+                    width: 'min(520px, calc(100vw - 2rem))',
+                    customClass: { popup: 'swal-rincian' },
                     showCancelButton: true,
 confirmButtonText: 'Ya, ' + ({
     'Disetujui': 'Setujui',
@@ -597,21 +682,28 @@ confirmButtonText: 'Ya, ' + ({
             return 'Rp ' + Number(value).toLocaleString('id-ID');
         }
 
-       function statusBadge(status) {
-    const map = {
-        'Menunggu': 'status-menunggu',
-        'Disetujui': 'status-disetujui',
-        'Berjalan': 'status-berjalan',
-        'Ditolak': 'status-ditolak',
-        'Selesai': 'status-selesai',
-    };
+        function labelPelunasan(status) {
+            return status === 'Belum dibayar' ? 'Belum lunas' : status;
+        }
 
-    const cls = map[status] || 'bg-secondary text-white';
+        function statusBadge(status, label) {
+     const map = {
+         'Menunggu': 'status-menunggu',
+         'Menunggu Verifikasi': 'status-menunggu',
+         'Belum dibayar': 'status-menunggu',
+         'Disetujui': 'status-disetujui',
+         'Lunas': 'status-disetujui',
+         'Berjalan': 'status-berjalan',
+         'Ditolak': 'status-ditolak',
+         'Selesai': 'status-selesai',
+     };
 
-    return '<span class="status ' + cls + '">' + status + '</span>';
+     const cls = map[status] || 'bg-secondary text-white';
+
+      return '<span class="status ' + cls + '">' + (label || status) + '</span>';
 }
-       function rentalActions(data) {
-    let html = '<div class="d-flex gap-2 justify-content-end">';
+        function rentalActions(data) {
+    let html = '<div class="d-flex gap-2">';
 
     html += '<button class="btn p-1 text-primary" style="border:none;background:none;" title="Detail" ' +
         'onclick="openRentalDetail(' + data.id + ')">' +
@@ -629,12 +721,12 @@ confirmButtonText: 'Ya, ' + ({
     } else if (data.status === 'Disetujui') {
         html += '<button type="button" class="btn p-1 text-primary" style="border:none;background:none;" title="Mulai Rental" ' +
             'onclick="updateRentalStatus(' + data.id + ', \'Berjalan\')">' +
-            '<i class="bi bi-play-circle-fill"></i></button>';
+            '<i class="bi bi-play-circle"></i></button>';
 
     } else if (data.status === 'Berjalan') {
         html += '<button type="button" class="btn p-1 text-success" style="border:none;background:none;" title="Selesaikan Rental" ' +
             'onclick="updateRentalStatus(' + data.id + ', \'Selesai\')">' +
-            '<i class="bi bi-check-circle-fill"></i></button>';
+            '<i class="bi bi-check-circle"></i></button>';
     }
 
     html += '</div>';
@@ -687,7 +779,8 @@ confirmButtonText: 'Ya, ' + ({
                         searchable: false,
                         render: function(data) {
                             return data.tanggal_mulai + '<br>' +
-                                '<small class="text-muted">s/d ' + data.tanggal_selesai +
+                                '<small class="text-muted">s/d ' + data.tanggal_selesai + '</small>' +
+                                '<small class="text-muted d-block">Jam ' + data.jam_ambil + ' - ' + data.jam_kembali +
                                 '</small>';
                         },
                     },
@@ -719,7 +812,7 @@ confirmButtonText: 'Ya, ' + ({
                         data: null,
                         orderable: false,
                         searchable: false,
-                        className: 'text-end pe-4',
+                        className: 'text-start pe-4',
                         width: '140px',
                         render: function(data) {
                             return rentalActions(data);
@@ -805,14 +898,25 @@ confirmButtonText: 'Ya, ' + ({
                         $('#rd-mobil-img').hide();
                     }
                     $('#rd-tanggal').text(data.tanggal_mulai + ' s/d ' + data.tanggal_selesai);
+                    $('#rd-jam').text(data.jam_ambil + ' - ' + data.jam_kembali);
                     $('#rd-jumlah-hari').text(data.jumlah_hari + ' hari');
-                    $('#rd-cabang-ambil').text(data.cabang_ambil);
-                    $('#rd-cabang-kembali').text(data.cabang_kembali);
+                    $('#rd-cabang').text(data.cabang);
                     $('#rd-harga-perhari').text(formatRupiah(data.harga_perhari));
+                    $('#rd-subtotal-mobil').text(formatRupiah(data.subtotal_mobil));
+                    $('#rd-opsi-supir').text(data.opsi_supir);
+                    $('#rd-nama-supir').text(data.nama_supir);
+                    $('#rd-biaya-supir').text(formatRupiah(data.subtotal_supir));
                     $('#rd-subtotal').text(formatRupiah(data.subtotal));
-                    $('#rd-deposit').text(formatRupiah(data.deposit));
-                    $('#rd-total').text(formatRupiah(data.total_harga));
+                    $('#rd-kode-promo').text(data.kode_promo);
+                    $('#rd-diskon').text(Number(data.diskon) > 0 ? '− ' + formatRupiah(data.diskon) : formatRupiah(0));
+                    $('#rd-total').text(formatRupiah(data.biaya_rental));
+                    $('#rd-dp').text(formatRupiah(data.dp));
+                    $('#rd-wajib-bayar').text(formatRupiah(data.wajib_bayar_sekarang));
+                    $('#rd-sisa').text(formatRupiah(data.sisa_setelah_dp));
+                    $('#rd-total-dibayar').text(formatRupiah(data.total_dibayar));
                     $('#rd-status').html(statusBadge(data.status));
+                    $('#rd-status-dp').html(statusBadge(data.status_dp));
+                    $('#rd-status-pembayaran').html(statusBadge(data.status_pembayaran, labelPelunasan(data.status_pembayaran)));
                     $('#rd-catatan').text(data.catatan || '-');
 
                     var pembayaran = data.pembayaran;
@@ -820,6 +924,7 @@ confirmButtonText: 'Ya, ' + ({
                     if (pembayaran) {
                         $('#rd-pembayaran-empty').addClass('d-none');
                         $('#rd-pembayaran-content').removeClass('d-none');
+                        $('#rd-pembayaran-jenis').text(pembayaran.jenis || '-');
                         $('#rd-pembayaran-metode').text(pembayaran.metode || '-');
                         $('#rd-pembayaran-tanggal').text(pembayaran.tanggal_bayar || '-');
                         $('#rd-pembayaran-jumlah').text(formatRupiah(pembayaran.jumlah || 0));

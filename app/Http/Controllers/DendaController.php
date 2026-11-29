@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Denda;
+use App\Models\MetodePembayaran;
 use App\Models\Rental;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -322,10 +323,13 @@ class DendaController extends Controller
 
         $validated = $request->validate(
             [
+                'metode_pembayaran_id' => 'required|exists:metode_pembayarans,id',
                 'bukti_bayar' => 'required|image|mimes:jpg,jpeg,png|max:2048',
                 'tanggal_bayar' => 'required|date|before_or_equal:today',
             ],
             [
+                'metode_pembayaran_id.required' => 'Metode pembayaran wajib dipilih.',
+                'metode_pembayaran_id.exists' => 'Metode pembayaran tidak valid.',
                 'bukti_bayar.required' => 'Bukti pembayaran wajib diunggah.',
                 'bukti_bayar.image' => 'Bukti harus berupa gambar.',
                 'bukti_bayar.mimes' => 'Bukti harus JPG, JPEG, atau PNG.',
@@ -336,9 +340,26 @@ class DendaController extends Controller
             ],
         );
 
+        $metodeAllowed = MetodePembayaran::untukCabang($denda->rental->mobil->cabang_id)
+            ->contains('id', (int) $validated['metode_pembayaran_id']);
+
+        if (! $metodeAllowed) {
+            $message = 'Metode pembayaran tidak tersedia untuk cabang ini.';
+
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'message' => $message,
+                    'errors' => ['metode_pembayaran_id' => [$message]],
+                ], 422);
+            }
+
+            return back()->withErrors(['metode_pembayaran_id' => $message])->withInput();
+        }
+
         $path = $request->file('bukti_bayar')->store('bukti_denda', 'public');
 
         $denda->update([
+            'metode_pembayaran_id' => $validated['metode_pembayaran_id'],
             'bukti_bayar' => $path,
             'tanggal_bayar' => $validated['tanggal_bayar'],
             'status' => 'menunggu verifikasi',

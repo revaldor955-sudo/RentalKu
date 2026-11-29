@@ -95,15 +95,13 @@ class PemeriksaanKendaraanTest extends TestCase
         return Rental::create([
             'user_id' => $this->customer->id,
             'mobil_id' => $mobil->id,
-            'cabang_ambil_id' => $this->cabang->id,
-            'cabang_kembali_id' => $this->cabang->id,
             'tanggal_mulai' => now()->subDays(3)->toDateString(),
             'tanggal_selesai' => now()->subDay()->toDateString(),
             'jumlah_hari' => 2,
             'harga_perhari' => 300000,
             'subtotal' => 600000,
             'deposit' => 500000,
-            'total_harga' => 1100000,
+            'total_harga' => 100000,
             'status' => $status,
         ]);
     }

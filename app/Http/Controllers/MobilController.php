@@ -279,8 +279,8 @@ class MobilController extends Controller
             'warna.required' => 'Warna wajib diisi.',
             'harga_perhari.required' => 'Harga per hari wajib diisi.',
             'harga_perhari.numeric' => 'Harga per hari harus berupa angka.',
-            'deposit.required' => 'Deposit wajib diisi.',
-            'deposit.numeric' => 'Deposit harus berupa angka.',
+            'deposit.required' => 'DP wajib diisi.',
+            'deposit.numeric' => 'DP harus berupa angka.',
             'image.mimes' => 'Foto harus berformat JPG atau PNG.',
             'image.max' => 'Ukuran foto maksimal 2 MB.',
             'status.required' => 'Status wajib dipilih.',
@@ -350,9 +350,8 @@ public function show(Mobil $mobil)
         'fasilitas',
     ]);
 
-    $cabangs = Cabang::orderBy('name')->get();
-
     $supirs = Supir::where('status', 'tersedia')
+        ->where('cabang_id', $mobil->cabang_id)
         ->orderBy('name')
         ->get();
 
@@ -360,7 +359,7 @@ public function show(Mobil $mobil)
 
     return view(
         'customer.mobil-detail',
-        compact('mobil', 'cabangs', 'supirs', 'kodePromo')
+        compact('mobil', 'supirs', 'kodePromo')
     );
 }
 

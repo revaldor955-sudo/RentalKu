@@ -648,23 +648,23 @@
             color: #b02a37;
         }
 .cust-denda-container {
-    background: #fff;
+    background: #fff8f8;
     border: 1px solid #f1d5d8;
-    border-radius: 16px;
-    padding: 12px;
-    margin-top: 12px;
+    border-radius: 13px;
+    padding: 9px;
+    margin-top: 10px;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    max-height: 340px;
+    gap: 8px;
+    max-height: 155px;
     overflow-y: auto;
 }
 
 .cust-denda-item {
     background: #fff;
     border: 1px solid #edf0ee;
-    border-radius: 13px;
-    padding: 13px;
+    border-radius: 10px;
+    padding: 9px 10px;
 }
 
 .cust-denda-item:last-child {
@@ -1501,7 +1501,7 @@
                                 <div class="d-flex flex-wrap gap-2 mb-2">
                                     <small class="text-muted">
                                         <i class="bi bi-wallet2 me-1"></i>
-                                        Deposit: Rp {{ number_format($mobil->deposit ?? 0, 0, ',', '.') }}
+                                        DP: Rp {{ number_format($mobil->deposit ?? 0, 0, ',', '.') }}
                                     </small>
                                     <small class="text-muted">
                                         <i class="bi bi-geo-alt me-1"></i>
@@ -2216,7 +2216,7 @@
                     '<span><i class="bi bi-people-fill"></i>' + escHtml(m.kapasitas) + ' orang</span>' +
                     '</div>' +
                     '<div class="d-flex flex-wrap gap-2 mb-2">' +
-                    '<small class="text-muted"><i class="bi bi-wallet2 me-1"></i>Deposit: ' + formatRp(m.deposit) +
+                    '<small class="text-muted"><i class="bi bi-wallet2 me-1"></i>DP: ' + formatRp(m.deposit) +
                     '</small>' +
                     '<small class="text-muted"><i class="bi bi-geo-alt me-1"></i>' + escHtml(m.cabang) +
                     '</small>' +

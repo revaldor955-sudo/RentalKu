@@ -76,15 +76,13 @@ class AuditFindingsTest extends TestCase
         return Rental::create([
             'user_id' => $user->id,
             'mobil_id' => $this->mobil->id,
-            'cabang_ambil_id' => $this->cabang->id,
-            'cabang_kembali_id' => $this->cabang->id,
             'tanggal_mulai' => now()->subDays(3)->toDateString(),
             'tanggal_selesai' => now()->subDay()->toDateString(),
             'jumlah_hari' => 2,
             'harga_perhari' => 300000,
             'subtotal' => 600000,
             'deposit' => 500000,
-            'total_harga' => 1100000,
+            'total_harga' => 100000,
             'status' => $status,
         ]);
     }
@@ -330,8 +328,8 @@ class AuditFindingsTest extends TestCase
         $this->actingAs($this->customer)->post("/customer/rental/{$this->mobil->slug}", [
             'tanggal_mulai' => now()->addDay()->toDateString(),
             'tanggal_selesai' => now()->addDays(3)->toDateString(),
-            'cabang_ambil_id' => $this->cabang->id,
-            'cabang_kembali_id' => $this->cabang->id,
+            'jam_ambil' => '09:00',
+            'jam_kembali' => '17:00',
             'status' => 'Selesai',
             'total_harga' => 1,
         ])->assertRedirect();
@@ -340,7 +338,7 @@ class AuditFindingsTest extends TestCase
         $this->assertEquals('Menunggu', $rental->status);
         $this->assertNotEquals(1, (int) $rental->total_harga);
         $this->assertEquals($this->customer->id, $rental->user_id);
-        $this->assertEquals($this->cabang->id, $rental->cabang_ambil_id);
+        $this->assertEquals($this->cabang->id, $rental->mobil->cabang_id);
     }
 
     public function test_admin_tolak_customer_id_bukan_customer(): void

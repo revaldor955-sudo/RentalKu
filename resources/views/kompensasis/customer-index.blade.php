@@ -571,7 +571,7 @@
                                     </div>
 
                                     <div class="col-4">
-                                        <small class="text-muted d-block">Deposit</small>
+                                        <small class="text-muted d-block">DP (Down Payment)</small>
                                         <span class="fw-semibold small" id="detailDeposit">-</span>
                                     </div>
                                 </div>
