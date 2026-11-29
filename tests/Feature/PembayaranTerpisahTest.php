@@ -68,7 +68,7 @@ class PembayaranTerpisahTest extends TestCase
 
     private function buatRental(string $status = 'Disetujui'): Rental
     {
-        return Rental::create([
+        $rental = Rental::create([
             'user_id' => $this->customer->id,
             'mobil_id' => $this->mobil->id,
             'tanggal_mulai' => now()->toDateString(),
@@ -77,8 +77,25 @@ class PembayaranTerpisahTest extends TestCase
             'harga_perhari' => 300000,
             'subtotal' => 600000,
             'deposit' => 500000,
-            'total_harga' => 1100000,
+            'total_harga' => 100000,
             'status' => $status,
+        ]);
+
+        $this->catatDp($rental);
+
+        return $rental;
+    }
+
+    private function catatDp(Rental $rental): Pembayaran
+    {
+        return Pembayaran::create([
+            'rental_id' => $rental->id,
+            'metode_pembayaran_id' => $this->metode->id,
+            'tanggal_bayar' => now()->toDateString(),
+            'jumlah' => 500000,
+            'bukti' => null,
+            'status' => 'Disetujui',
+            'catatan' => Pembayaran::CATATAN_DP,
         ]);
     }
 
@@ -166,6 +183,86 @@ class PembayaranTerpisahTest extends TestCase
         $this->assertSame('menunggu verifikasi', $denda->fresh()->status);
     }
 
+    public function test_dp_tidak_menghalangi_pengajuan_pelunasan(): void
+    {
+        Storage::fake('public');
+
+        $rental = $this->buatRental();
+
+        $this->assertDatabaseHas('pembayarans', [
+            'rental_id' => $rental->id,
+            'catatan' => Pembayaran::CATATAN_DP,
+            'jumlah' => 500000,
+            'status' => 'Disetujui',
+        ]);
+        $this->assertFalse($rental->pembayaranLunas());
+
+        $this->actingAs($this->customer)
+            ->postJson("/customer/pembayaran/{$rental->id}", $this->dataBayar())
+            ->assertOk()
+            ->assertJsonPath('message', 'Bukti pembayaran berhasil dikirim.');
+
+        $this->assertDatabaseHas('pembayarans', [
+            'rental_id' => $rental->id,
+            'catatan' => null,
+            'status' => 'Menunggu',
+            'jumlah' => 100000,
+        ]);
+    }
+
+    public function test_pengajuan_kedua_ditolak_saat_masih_menunggu(): void
+    {
+        Storage::fake('public');
+
+        $rental = $this->buatRental();
+
+        $this->actingAs($this->customer)
+            ->postJson("/customer/pembayaran/{$rental->id}", $this->dataBayar())
+            ->assertOk();
+
+        $this->actingAs($this->customer)
+            ->postJson("/customer/pembayaran/{$rental->id}", $this->dataBayar())
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Rental ini sudah memiliki pembayaran aktif.');
+    }
+
+    public function test_verifikasi_menolak_jumlah_yang_tidak_sama_dengan_sisa(): void
+    {
+        $rental = $this->buatRental();
+
+        foreach ([90000, 110000] as $jumlah) {
+            $bayar = Pembayaran::create([
+                'rental_id' => $rental->id,
+                'metode_pembayaran_id' => $this->metode->id,
+                'tanggal_bayar' => now()->toDateString(),
+                'jumlah' => $jumlah,
+                'bukti' => 'bukti_pembayaran/salah.jpg',
+                'status' => 'Menunggu',
+            ]);
+
+            $this->actingAs($this->staff)
+                ->putJson("/pembayaran/{$bayar->id}/status", ['status' => 'Disetujui'])
+                ->assertStatus(422)
+                ->assertJsonPath('message', 'Jumlah pembayaran harus sama dengan sisa tagihan.');
+        }
+
+        $bayar = Pembayaran::create([
+            'rental_id' => $rental->id,
+            'metode_pembayaran_id' => $this->metode->id,
+            'tanggal_bayar' => now()->toDateString(),
+            'jumlah' => 100000,
+            'bukti' => 'bukti_pembayaran/benar.jpg',
+            'status' => 'Menunggu',
+        ]);
+
+        $this->actingAs($this->staff)
+            ->putJson("/pembayaran/{$bayar->id}/status", ['status' => 'Disetujui'])
+            ->assertOk();
+
+        $this->assertSame('Disetujui', $rental->fresh()->status);
+        $this->assertTrue($rental->fresh()->pembayaranLunas());
+    }
+
     public function test_bayar_sewa_menyimpan_pembayaran_menunggu(): void
     {
         Storage::fake('public');
@@ -180,7 +277,7 @@ class PembayaranTerpisahTest extends TestCase
         $this->assertDatabaseHas('pembayarans', [
             'rental_id' => $rental->id,
             'status' => 'Menunggu',
-            'jumlah' => 1100000,
+            'jumlah' => 100000,
         ]);
     }
 
@@ -217,7 +314,7 @@ class PembayaranTerpisahTest extends TestCase
         $this->assertDatabaseHas('pembayarans', [
             'rental_id' => $rental->id,
             'status' => 'Menunggu',
-            'jumlah' => 1100000,
+            'jumlah' => 100000,
         ]);
 
         $this->assertSame('menunggu verifikasi', $denda->fresh()->status);

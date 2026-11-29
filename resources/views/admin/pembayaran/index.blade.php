@@ -387,7 +387,7 @@
             </div>
 
             <div class="col-md-6">
-                <small class="text-muted">Deposit</small>
+                <small class="text-muted">DP (Down Payment)</small>
                 <div id="pd-rental-deposit">-</div>
             </div>
 
@@ -588,6 +588,13 @@
                                     data: 'metode_name',
                                     orderable: true,
                                     searchable: false,
+                                    render: function(data, type, row) {
+                                        if (row.jenis === 'DP') {
+                                            return data + ' <span class="badge bg-secondary">DP</span>';
+                                        }
+
+                                        return data;
+                                    },
                                 },
                                 {
                                     data: 'tanggal_bayar',
@@ -690,6 +697,9 @@
                 $('#pd-mobil').text(data.mobil);
                 $('#pd-plat').text(data.plat);
                 $('#pd-metode').text(data.metode);
+                if (data.jenis === 'DP') {
+                    $('#pd-metode').append(' <span class="badge bg-secondary">DP</span>');
+                }
                 $('#pd-tanggal').text(data.tanggal_bayar);
                 $('#pd-jumlah').text(formatRupiah(data.jumlah));
                 $('#pd-status').html(statusBadge(data.status));
@@ -704,7 +714,7 @@ $('#pd-rental-hari').text((rental.jumlah_hari ?? 0) + ' hari');
 $('#pd-rental-harga').text(formatRupiah(rental.harga_perhari ?? 0));
 $('#pd-rental-cabang').text(rental.cabang ?? '-');
 $('#pd-rental-subtotal').text(formatRupiah(rental.subtotal ?? 0));
-$('#pd-rental-deposit').text(formatRupiah(rental.deposit ?? 0));
+$('#pd-rental-deposit').text('− ' + formatRupiah(rental.deposit ?? 0));
 $('#pd-rental-diskon').text(formatRupiah(rental.diskon ?? 0));
 $('#pd-rental-total').text(formatRupiah(rental.total_harga ?? 0));
 

@@ -133,6 +133,10 @@ class PembayaranController extends Controller
 
                 'jumlah' => (float) $pembayaran->jumlah,
 
+                'jenis' => $pembayaran->catatan === Pembayaran::CATATAN_DP
+                    ? 'DP'
+                    : 'Pelunasan',
+
                 'bukti' => $pembayaran->bukti,
 
                 'status' => $pembayaran->status,
@@ -153,70 +157,70 @@ class PembayaranController extends Controller
     /**
      * Detail pembayaran untuk modal popup.
      */
-   
+    public function detail(Pembayaran $pembayaran)
+    {
+        $pembayaran->load([
+            'rental.user',
+            'rental.mobil.cabang',
+            'metodePembayaran',
+        ]);
 
-public function detail(Pembayaran $pembayaran)
-{
-    $pembayaran->load([
-        'rental.user',
-        'rental.mobil.cabang',
-        'metodePembayaran',
-    ]);
+        $user = auth()->user();
 
-    $user = auth()->user();
+        if (!$user) {
+            return response()->json([
+                'message' => 'Silakan login terlebih dahulu.',
+            ], 401);
+        }
 
-    if (!$user) {
+        if (
+            (int) $user->roles_id === 3 &&
+            (int) $pembayaran->rental->user_id !== (int) $user->id
+        ) {
+            return response()->json([
+                'message' => 'Anda tidak berhak mengakses pembayaran ini.',
+            ], 403);
+        }
+
+        $rental = $pembayaran->rental;
+
         return response()->json([
-            'message' => 'Silakan login terlebih dahulu.',
-        ], 401);
-    }
-
-    if (
-        (int) $user->roles_id === 3 &&
-        (int) $pembayaran->rental->user_id !== (int) $user->id
-    ) {
-        return response()->json([
-            'message' => 'Anda tidak berhak mengakses pembayaran ini.',
-        ], 403);
-    }
-
-    $rental = $pembayaran->rental;
-
-    return response()->json([
-        'pelanggan' => $rental->user->name ?? '-',
-        'email' => $rental->user->email ?? '-',
-        'mobil' => $rental->mobil->name ?? '-',
-        'plat' => $rental->mobil->plate_number ?? '-',
-        'metode' => $pembayaran->metodePembayaran->nama ?? '-',
-        'tanggal_bayar' => $pembayaran->tanggal_bayar
-            ? \Carbon\Carbon::parse($pembayaran->tanggal_bayar)->format('d/m/Y')
-            : '-',
-        'jumlah' => (float) $pembayaran->jumlah,
-        'status' => $pembayaran->status,
-        'bukti_url' => $pembayaran->bukti
-            ? asset('storage/' . $pembayaran->bukti)
-            : null,
-
-        'rental' => [
-            'id' => $rental->id,
-            'status' => $rental->status,
-            'tanggal_mulai' => $rental->tanggal_mulai
-                ? \Carbon\Carbon::parse($rental->tanggal_mulai)->format('d/m/Y')
+            'pelanggan' => $rental->user->name ?? '-',
+            'email' => $rental->user->email ?? '-',
+            'mobil' => $rental->mobil->name ?? '-',
+            'plat' => $rental->mobil->plate_number ?? '-',
+            'metode' => $pembayaran->metodePembayaran->name ?? '-',
+            'tanggal_bayar' => $pembayaran->tanggal_bayar
+                ? \Carbon\Carbon::parse($pembayaran->tanggal_bayar)->format('d/m/Y')
                 : '-',
-            'tanggal_selesai' => $rental->tanggal_selesai
-                ? \Carbon\Carbon::parse($rental->tanggal_selesai)->format('d/m/Y')
-                : '-',
-            'jumlah_hari' => (int) ($rental->jumlah_hari ?? 0),
-            'harga_perhari' => (float) ($rental->harga_perhari ?? 0),
-            'cabang' => $rental->mobil->cabang->name ?? '-',
-            'subtotal' => (float) ($rental->subtotal ?? 0),
-            'deposit' => (float) ($rental->deposit ?? 0),
-            'diskon' => (float) ($rental->diskon ?? 0),
-            'total_harga' => (float) ($rental->total_harga ?? 0),
-        ],
-    ]);
-}
+            'jumlah' => (float) $pembayaran->jumlah,
+            'jenis' => $pembayaran->catatan === Pembayaran::CATATAN_DP
+                ? 'DP'
+                : 'Pelunasan',
+            'status' => $pembayaran->status,
+            'bukti_url' => $pembayaran->bukti
+                ? asset('storage/' . $pembayaran->bukti)
+                : null,
 
+            'rental' => [
+                'id' => $rental->id,
+                'status' => $rental->status,
+                'tanggal_mulai' => $rental->tanggal_mulai
+                    ? \Carbon\Carbon::parse($rental->tanggal_mulai)->format('d/m/Y')
+                    : '-',
+                'tanggal_selesai' => $rental->tanggal_selesai
+                    ? \Carbon\Carbon::parse($rental->tanggal_selesai)->format('d/m/Y')
+                    : '-',
+                'jumlah_hari' => (int) ($rental->jumlah_hari ?? 0),
+                'harga_perhari' => (float) ($rental->harga_perhari ?? 0),
+                'cabang' => $rental->mobil->cabang->name ?? '-',
+                'subtotal' => (float) ($rental->subtotal ?? 0),
+                'deposit' => (float) ($rental->deposit ?? 0),
+                'diskon' => (float) ($rental->diskon ?? 0),
+                'total_harga' => (float) ($rental->total_harga ?? 0),
+            ],
+        ]);
+    }
 
     /**
      * Mengambil metode pembayaran milik cabang.
@@ -287,31 +291,6 @@ public function detail(Pembayaran $pembayaran)
                 ->with('error', 'Pembayaran hanya tersedia untuk rental yang disetujui atau sedang berjalan.');
         }
 
-        // Satu pembayaran aktif per rental.
-        // Upload ulang dapat dilakukan setelah pembayaran ditolak.
-        $adaAktif = Pembayaran::where(
-            'rental_id',
-            $rental->id
-        )
-            ->whereIn('status', ['Menunggu', 'Disetujui'])
-            ->exists();
-
-        if ($adaAktif) {
-            if ($request->wantsJson()) {
-                return response()->json([
-                    'message' =>
-                        'Rental ini sudah memiliki pembayaran aktif.',
-                ], 422);
-            }
-
-            return redirect()
-                ->route('customer.dashboard')
-                ->with(
-                    'error',
-                    'Rental ini sudah memiliki pembayaran aktif.'
-                );
-        }
-
         $validated = $request->validate([
             'metode_pembayaran_id' =>
                 'required|exists:metode_pembayarans,id',
@@ -380,28 +359,62 @@ public function detail(Pembayaran $pembayaran)
                 ->withInput();
         }
 
-        // Simpan bukti pembayaran.
-        $path = $request->file('bukti')->store(
-            'bukti_pembayaran',
-            'public'
-        );
+        $error = null;
 
-        // created_at akan diisi otomatis oleh Eloquent jika
-        // timestamps aktif pada model Pembayaran.
-        Pembayaran::create([
-            'rental_id' => $rental->id,
+        DB::transaction(function () use (&$error, $request, $rental, $validated) {
+            $rentalKunci = Rental::whereKey($rental->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            'metode_pembayaran_id' =>
-                $validated['metode_pembayaran_id'],
+            if (!in_array($rentalKunci->status, ['Disetujui', 'Berjalan'], true)) {
+                $error = 'Pembayaran hanya tersedia untuk rental yang disetujui atau sedang berjalan.';
 
-            'tanggal_bayar' => $validated['tanggal_bayar'],
+                return;
+            }
 
-            'jumlah' => $rental->total_harga,
+            $adaAktif = $rentalKunci->pembayarans()
+                ->pelunasan()
+                ->whereIn('status', ['Menunggu', 'Disetujui'])
+                ->exists();
 
-            'bukti' => $path,
+            if ($adaAktif) {
+                $error = 'Rental ini sudah memiliki pembayaran aktif.';
 
-            'status' => 'Menunggu',
-        ]);
+                return;
+            }
+
+            $sisa = $rentalKunci->sisaTagihan();
+
+            if ($sisa <= 0.009) {
+                $error = 'Tagihan rental sudah lunas.';
+
+                return;
+            }
+
+            $path = $request->file('bukti')->store(
+                'bukti_pembayaran',
+                'public'
+            );
+
+            Pembayaran::create([
+                'rental_id' => $rentalKunci->id,
+                'metode_pembayaran_id' => $validated['metode_pembayaran_id'],
+                'tanggal_bayar' => $validated['tanggal_bayar'],
+                'jumlah' => $sisa,
+                'bukti' => $path,
+                'status' => 'Menunggu',
+            ]);
+        });
+
+        if ($error) {
+            if ($request->wantsJson()) {
+                return response()->json(['message' => $error], 422);
+            }
+
+            return redirect()
+                ->route('customer.dashboard')
+                ->with('error', $error);
+        }
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -429,30 +442,6 @@ public function detail(Pembayaran $pembayaran)
 
         if (!in_array($rental->status, ['Disetujui', 'Berjalan'], true)) {
             $message = 'Pembayaran hanya tersedia untuk rental yang disetujui atau sedang berjalan.';
-
-            return $request->wantsJson()
-                ? response()->json(['message' => $message], 422)
-                : redirect()->route('customer.dashboard')->with('error', $message);
-        }
-
-        if (
-            Pembayaran::where('rental_id', $rental->id)
-                ->whereIn('status', ['Menunggu', 'Disetujui'])
-                ->exists()
-        ) {
-            $message = 'Rental ini sudah memiliki pembayaran aktif.';
-
-            return $request->wantsJson()
-                ? response()->json(['message' => $message], 422)
-                : redirect()->route('customer.dashboard')->with('error', $message);
-        }
-
-        $dendas = $rental->dendas()
-            ->whereRaw("LOWER(COALESCE(status, 'belum bayar')) = 'belum bayar'")
-            ->get();
-
-        if ($dendas->isEmpty()) {
-            $message = 'Tidak ada denda yang perlu dibayar.';
 
             return $request->wantsJson()
                 ? response()->json(['message' => $message], 422)
@@ -491,15 +480,56 @@ public function detail(Pembayaran $pembayaran)
             return back()->withErrors(['metode_pembayaran_id' => $message])->withInput();
         }
 
-        $buktiSewa = $request->file('bukti')->store('bukti_pembayaran', 'public');
-        $buktiDenda = $request->file('bukti')->store('bukti_denda', 'public');
+        $error = null;
 
-        DB::transaction(function () use ($rental, $validated, $dendas, $buktiSewa, $buktiDenda) {
+        DB::transaction(function () use (&$error, $request, $rental, $validated) {
+            $rentalKunci = Rental::whereKey($rental->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (!in_array($rentalKunci->status, ['Disetujui', 'Berjalan'], true)) {
+                $error = 'Pembayaran hanya tersedia untuk rental yang disetujui atau sedang berjalan.';
+
+                return;
+            }
+
+            $adaAktif = $rentalKunci->pembayarans()
+                ->pelunasan()
+                ->whereIn('status', ['Menunggu', 'Disetujui'])
+                ->exists();
+
+            if ($adaAktif) {
+                $error = 'Rental ini sudah memiliki pembayaran aktif.';
+
+                return;
+            }
+
+            $dendas = $rentalKunci->dendas()
+                ->whereRaw("LOWER(COALESCE(status, 'belum bayar')) = 'belum bayar'")
+                ->get();
+
+            if ($dendas->isEmpty()) {
+                $error = 'Tidak ada denda yang perlu dibayar.';
+
+                return;
+            }
+
+            $sisa = $rentalKunci->sisaTagihan();
+
+            if ($sisa <= 0.009) {
+                $error = 'Tagihan rental sudah lunas.';
+
+                return;
+            }
+
+            $buktiSewa = $request->file('bukti')->store('bukti_pembayaran', 'public');
+            $buktiDenda = $request->file('bukti')->store('bukti_denda', 'public');
+
             Pembayaran::create([
-                'rental_id' => $rental->id,
+                'rental_id' => $rentalKunci->id,
                 'metode_pembayaran_id' => $validated['metode_pembayaran_id'],
                 'tanggal_bayar' => $validated['tanggal_bayar'],
-                'jumlah' => $rental->total_harga,
+                'jumlah' => $sisa,
                 'bukti' => $buktiSewa,
                 'status' => 'Menunggu',
             ]);
@@ -512,6 +542,16 @@ public function detail(Pembayaran $pembayaran)
                 ]);
             }
         });
+
+        if ($error) {
+            if ($request->wantsJson()) {
+                return response()->json(['message' => $error], 422);
+            }
+
+            return redirect()
+                ->route('customer.dashboard')
+                ->with('error', $error);
+        }
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -542,17 +582,41 @@ public function detail(Pembayaran $pembayaran)
             'status' => 'required|in:Disetujui,Ditolak',
         ]);
 
-        // Status yang sudah diputuskan tidak dapat diubah lagi.
-        if ($pembayaran->status !== 'Menunggu') {
-            return response()->json([
-                'message' =>
-                    'Pembayaran yang sudah diputuskan tidak dapat diubah lagi.',
-            ], 422);
-        }
+        $error = null;
 
-        $pembayaran->update([
-            'status' => $validated['status'],
-        ]);
+        DB::transaction(function () use (&$error, $pembayaran, $validated) {
+            $bayar = Pembayaran::whereKey($pembayaran->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($bayar->status !== 'Menunggu') {
+                $error = 'Pembayaran yang sudah diputuskan tidak dapat diubah lagi.';
+
+                return;
+            }
+
+            if ($validated['status'] === 'Disetujui') {
+                $rental = Rental::whereKey($bayar->rental_id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $sisa = $rental->sisaTagihan();
+
+                if ($sisa <= 0.009 || abs((float) $bayar->jumlah - $sisa) > 0.009) {
+                    $error = 'Jumlah pembayaran harus sama dengan sisa tagihan.';
+
+                    return;
+                }
+            }
+
+            $bayar->update([
+                'status' => $validated['status'],
+            ]);
+        });
+
+        if ($error) {
+            return response()->json(['message' => $error], 422);
+        }
 
         return response()->json([
             'message' =>
