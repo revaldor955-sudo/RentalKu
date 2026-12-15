@@ -733,7 +733,7 @@
                                         <li>Penyewa harus berusia minimal 21 tahun dengan SIM yang masih berlaku.</li>
                                         <li>Penyewa bertanggung jawab penuh terhadap kendaraan selama masa rental.</li>
                                         <li>Pembayaran dapat dilakukan melalui transfer bank, kartu kredit, atau e-wallet.</li>
-                                        <li>Deposit awal diperlukan sebagai jaminan untuk keamanan kendaraan.</li>
+                                        <li>DP (down payment) diperlukan untuk mengamankan pemesanan kendaraan.</li>
                                     </ul>
                                 </div>
                             </div>

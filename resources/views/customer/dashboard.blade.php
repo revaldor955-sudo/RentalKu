@@ -1501,7 +1501,7 @@
                                 <div class="d-flex flex-wrap gap-2 mb-2">
                                     <small class="text-muted">
                                         <i class="bi bi-wallet2 me-1"></i>
-                                        Deposit: Rp {{ number_format($mobil->deposit ?? 0, 0, ',', '.') }}
+                                        DP: Rp {{ number_format($mobil->deposit ?? 0, 0, ',', '.') }}
                                     </small>
                                     <small class="text-muted">
                                         <i class="bi bi-geo-alt me-1"></i>
@@ -2216,7 +2216,7 @@
                     '<span><i class="bi bi-people-fill"></i>' + escHtml(m.kapasitas) + ' orang</span>' +
                     '</div>' +
                     '<div class="d-flex flex-wrap gap-2 mb-2">' +
-                    '<small class="text-muted"><i class="bi bi-wallet2 me-1"></i>Deposit: ' + formatRp(m.deposit) +
+                    '<small class="text-muted"><i class="bi bi-wallet2 me-1"></i>DP: ' + formatRp(m.deposit) +
                     '</small>' +
                     '<small class="text-muted"><i class="bi bi-geo-alt me-1"></i>' + escHtml(m.cabang) +
                     '</small>' +

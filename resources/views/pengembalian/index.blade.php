@@ -168,6 +168,39 @@
             color: #fff;
         }
 
+        .status {
+            display: inline-block;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 4px 10px;
+        }
+
+        .status-menunggu {
+            background: #fff3cd;
+            color: #664d03;
+        }
+
+        .status-disetujui {
+            background: #d1e7dd;
+            color: #0f5132;
+        }
+
+        .status-berjalan {
+            background: #cfe2ff;
+            color: #084298;
+        }
+
+        .status-ditolak {
+            background: #f8d7da;
+            color: #842029;
+        }
+
+        .status-selesai {
+            background: #e2e3e5;
+            color: #41464b;
+        }
+
         @media (max-width: 1024px) {
             .page-content {
                 padding: 16px;
@@ -217,9 +250,9 @@
                                 <th class="px-3 py-3">No</th>
                                 <th>Pelanggan</th>
                                 <th>Mobil</th>
-                                <th>Tanggal Sewa</th>
+                                <th>Tanggal &amp; Jam Sewa</th>
                                 <th>Hari</th>
-                                <th>Total</th>
+                                <th>Total Biaya Rental</th>
                                 <th class="text-end pe-4">Aksi</th>
                             </tr>
                         </thead>
@@ -315,8 +348,7 @@
                         </div>
                         <div>
                             <span class="detail-label">Status Rental</span>
-                            <span class="badge bg-success-subtle text-success fs-6"
-                                id="rd-status">-</span>
+                            <div id="rd-status">-</div>
                         </div>
                     </div>
 
@@ -384,6 +416,18 @@
                         </div>
                         <div class="col-md-6">
                             <div class="detail-item">
+                                <span class="detail-label">Jam Ambil</span>
+                                <div class="detail-value" id="rd-jam-ambil">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="detail-item">
+                                <span class="detail-label">Jam Kembali</span>
+                                <div class="detail-value" id="rd-jam-kembali">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="detail-item">
                                 <span class="detail-label">Durasi Sewa</span>
                                 <div class="detail-value" id="rd-hari">-</div>
                             </div>
@@ -424,12 +468,24 @@
                         <table class="table table-bordered align-middle">
                             <tbody>
                                 <tr>
-                                    <td>Subtotal Sewa</td>
-                                    <td class="text-end" id="rd-subtotal">-</td>
+                                    <td>Subtotal Mobil</td>
+                                    <td class="text-end" id="rd-subtotal-mobil">-</td>
                                 </tr>
                                 <tr>
-                                    <td>Deposit</td>
-                                    <td class="text-end" id="rd-deposit">-</td>
+                                    <td>Opsi Supir</td>
+                                    <td class="text-end" id="rd-opsi-supir">-</td>
+                                </tr>
+                                <tr>
+                                    <td>Nama Supir</td>
+                                    <td class="text-end" id="rd-nama-supir">-</td>
+                                </tr>
+                                <tr>
+                                    <td>Biaya Supir</td>
+                                    <td class="text-end" id="rd-biaya-supir">-</td>
+                                </tr>
+                                <tr>
+                                    <td>Subtotal Rental</td>
+                                    <td class="text-end" id="rd-subtotal">-</td>
                                 </tr>
                                 <tr>
                                     <td>Kode Promo</td>
@@ -440,8 +496,24 @@
                                     <td class="text-end" id="rd-diskon">-</td>
                                 </tr>
                                 <tr class="table-light fw-bold">
-                                    <td>Total Rental</td>
+                                    <td>Total Biaya Rental</td>
                                     <td class="text-end text-success" id="rd-total">-</td>
+                                </tr>
+                                <tr>
+                                    <td>DP (uang muka)</td>
+                                    <td class="text-end" id="rd-dp">-</td>
+                                </tr>
+                                <tr>
+                                    <td>Wajib Bayar Sekarang</td>
+                                    <td class="text-end" id="rd-wajib-bayar">-</td>
+                                </tr>
+                                <tr class="table-light fw-bold">
+                                    <td>Sisa Pembayaran</td>
+                                    <td class="text-end text-success" id="rd-sisa">-</td>
+                                </tr>
+                                <tr>
+                                    <td>Total Dibayar</td>
+                                    <td class="text-end" id="rd-total-dibayar">-</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -460,14 +532,32 @@
                         </div>
                         <div class="col-md-4">
                             <div class="detail-item">
-                                <span class="detail-label">Status Pembayaran</span>
-                                <div class="detail-value" id="rd-status-bayar">-</div>
+                                <span class="detail-label">Jenis Pembayaran</span>
+                                <div class="detail-value" id="rd-jenis-bayar">-</div>
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="detail-item">
                                 <span class="detail-label">Jumlah Pembayaran</span>
                                 <div class="detail-value" id="rd-jumlah-bayar">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="detail-item">
+                                <span class="detail-label">Status DP</span>
+                                <div class="detail-value" id="rd-status-dp">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="detail-item">
+                                <span class="detail-label">Status Pelunasan</span>
+                                <div class="detail-value" id="rd-status-bayar">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="detail-item">
+                                <span class="detail-label">Sisa Tagihan</span>
+                                <div class="detail-value" id="rd-sisa-tagihan">-</div>
                             </div>
                         </div>
                     </div>
@@ -511,6 +601,27 @@
         });
     }
 
+    function labelPelunasan(status) {
+        return status === 'Belum dibayar' ? 'Belum lunas' : status;
+    }
+
+    function statusBadge(status, label) {
+        const map = {
+            'Menunggu': 'status-menunggu',
+            'Menunggu Verifikasi': 'status-menunggu',
+            'Belum dibayar': 'status-menunggu',
+            'Disetujui': 'status-disetujui',
+            'Lunas': 'status-disetujui',
+            'Berjalan': 'status-berjalan',
+            'Ditolak': 'status-ditolak',
+            'Selesai': 'status-selesai',
+        };
+
+        const cls = map[status] || 'bg-secondary text-white';
+
+        return '<span class="status ' + cls + '">' + escapeHtml(label || status) + '</span>';
+    }
+
     // Menampilkan detail rental
     function openPengembalianDetail(id) {
         const modalElement = document.getElementById('pengembalianDetailModal');
@@ -540,8 +651,8 @@
                             : value;
                 };
 
+                $('#rd-status').html(statusBadge(data.status));
                 isi('rd-id', 'Rental #' + data.id);
-                isi('rd-status', data.status);
                 isi('rd-pelanggan', data.pelanggan);
                 isi('rd-email', data.email);
                 isi('rd-telepon', data.telepon);
@@ -550,35 +661,44 @@
                 isi('rd-plat', data.plat);
                 isi('rd-mulai', data.tanggal_mulai);
                 isi('rd-selesai', data.tanggal_selesai);
+                isi('rd-jam-ambil', data.jam_ambil);
+                isi('rd-jam-kembali', data.jam_kembali);
                 isi('rd-hari', data.jumlah_hari + ' hari');
                 isi('rd-harga', formatRupiah(data.harga_perhari));
                 isi('rd-cabang', data.cabang);
 
                 isi(
                     'rd-supir',
-                    Array.isArray(data.supirs) && data.supirs.length
-                        ? data.supirs.join(', ')
-                        : 'Tanpa supir'
+                    data.nama_supir && data.nama_supir !== '-'
+                        ? data.nama_supir + ' (' + data.opsi_supir + ')'
+                        : data.opsi_supir
                 );
 
                 isi('rd-catatan', data.catatan);
+                isi('rd-subtotal-mobil', formatRupiah(data.subtotal_mobil));
+                isi('rd-opsi-supir', data.opsi_supir);
+                isi('rd-nama-supir', data.nama_supir);
+                isi('rd-biaya-supir', formatRupiah(data.subtotal_supir));
                 isi('rd-subtotal', formatRupiah(data.subtotal));
-                isi('rd-deposit', formatRupiah(data.deposit));
                 isi('rd-promo', data.kode_promo);
-                isi('rd-diskon', formatRupiah(data.diskon));
-                isi('rd-total', formatRupiah(data.total_harga));
+                isi('rd-diskon', Number(data.diskon) > 0 ? '− ' + formatRupiah(data.diskon) : formatRupiah(0));
+                isi('rd-total', formatRupiah(data.biaya_rental));
+                isi('rd-dp', formatRupiah(data.dp));
+                isi('rd-wajib-bayar', formatRupiah(data.wajib_bayar_sekarang));
+                isi('rd-sisa', formatRupiah(data.sisa_setelah_dp));
+                isi('rd-total-dibayar', formatRupiah(data.total_dibayar));
 
                 const pembayaran = data.pembayaran;
 
                 isi('rd-metode', pembayaran?.metode ?? '-');
-                isi(
-                    'rd-status-bayar',
-                    pembayaran?.status ?? 'Belum ada pembayaran'
-                );
+                isi('rd-jenis-bayar', pembayaran?.jenis ?? '-');
                 isi(
                     'rd-jumlah-bayar',
                     pembayaran ? formatRupiah(pembayaran.jumlah) : '-'
                 );
+                $('#rd-status-dp').html(statusBadge(data.status_dp));
+                $('#rd-status-bayar').html(statusBadge(data.status_pembayaran, labelPelunasan(data.status_pembayaran)));
+                isi('rd-sisa-tagihan', formatRupiah(data.sisa_tagihan));
 
                 $('#pengembalianDetailLoading').addClass('d-none');
                 $('#pengembalianDetailContent').removeClass('d-none');
@@ -597,33 +717,59 @@
         });
     }
 
-    function tandaiDikembalikan(id, mobil) {
-        $.ajax({
-            url: "{{ route('pengembalian.verifikasi', '__ID__') }}"
-                .replace('__ID__', encodeURIComponent(id)),
-            method: 'PUT',
-            headers: {
-                'X-CSRF-TOKEN': CSRF_TOKEN,
-                'Accept': 'application/json'
-            },
-            success: function(res) {
-                $('#pengembalian-table').DataTable().ajax.reload(null, false);
+    function tandaiDikembalikan(id, mobil, button) {
+        Swal.fire({
+            title: 'Tandai Dikembalikan?',
+            text: 'Mobil ' + mobil + ' akan ditandai sudah dikembalikan.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Ya, Tandai',
+            cancelButtonText: 'Batal',
+            confirmButtonColor: '#198754',
+            cancelButtonColor: '#6c757d'
+        }).then(function(result) {
+            if (!result.isConfirmed) return;
 
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Berhasil',
-                    text: res.message || 'Mobil ditandai sudah dikembalikan.'
-                });
-            },
-            error: function(xhr) {
-                const res = xhr.responseJSON || {};
+            $.ajax({
+                url: "{{ route('pengembalian.verifikasi', '__ID__') }}"
+                    .replace('__ID__', encodeURIComponent(id)),
+                method: 'PUT',
+                headers: {
+                    'X-CSRF-TOKEN': CSRF_TOKEN,
+                    'Accept': 'application/json'
+                },
+                success: function(res) {
+                    const table = $('#pengembalian-table').DataTable();
+                    const row = button ? table.row($(button).closest('tr')) : null;
 
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Gagal',
-                    text: res.message || 'Penandaan pengembalian gagal.'
-                });
-            }
+                    if (row && row.any()) {
+                        const rowData = row.data();
+                        rowData.sudah_dikembalikan = true;
+                        row.data(rowData);
+
+                        const node = $(row.node());
+                        node.find('.btn-tandai-dikembalikan').addClass('d-none');
+                        node.find('.btn-proses-pengembalian').removeClass('d-none');
+                    }
+
+                    table.ajax.reload(null, false);
+
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Berhasil',
+                        text: res.message || 'Mobil ditandai sudah dikembalikan.'
+                    });
+                },
+                error: function(xhr) {
+                    const res = xhr.responseJSON || {};
+
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal',
+                        text: res.message || 'Penandaan pengembalian gagal.'
+                    });
+                }
+            });
         });
     }
 
@@ -733,12 +879,14 @@
                     data: null,
                     orderable: true,
                     searchable: false,
-                    render: function(data) {
-                        return escapeHtml(data.tanggal_mulai) +
-                            '<br><small class="text-muted">s/d ' +
-                            escapeHtml(data.tanggal_selesai) +
-                            '</small>';
-                    }
+                        render: function(data) {
+                            return escapeHtml(data.tanggal_mulai) +
+                                '<br><small class="text-muted">s/d ' +
+                                escapeHtml(data.tanggal_selesai) + '</small>' +
+                                '<small class="text-muted d-block">Jam ' +
+                                escapeHtml(data.jam_ambil) + ' - ' +
+                                escapeHtml(data.jam_kembali) + '</small>';
+                        }
                 },
                 {
                     data: 'jumlah_hari',
@@ -767,23 +915,29 @@
                         const namaMobil = escapeHtml(data.mobil_name || '-');
 
                         return `
-                            <div class="d-flex justify-content-end align-items-center gap-2">
+                            <div class="d-flex justify-content-end align-items-center gap-1">
                                 <button type="button"
-                                    class="btn btn-sm btn-outline-primary"
+                                    class="btn p-1 text-primary"
+                                    style="border:none;background:none;"
+                                    title="Lihat detail pengembalian"
                                     onclick="openPengembalianDetail(${id})">
-                                    <i class="bi bi-eye"></i> Detail
+                                    <i class="bi bi-eye"></i>
                                 </button>
 
                                 <button type="button"
-                                    class="btn btn-sm btn-outline-success"
-                                    onclick="tandaiDikembalikan(${id}, '${namaMobil}')">
-                                    <i class="bi bi-check2-circle"></i> Dikembalikan
+                                    class="btn p-1 text-success btn-tandai-dikembalikan${data.sudah_dikembalikan ? ' d-none' : ''}"
+                                    style="border:none;background:none;"
+                                    title="Tandai mobil sudah dikembalikan"
+                                    onclick="tandaiDikembalikan(${id}, '${namaMobil}', this)">
+                                    <i class="bi bi-check2-circle"></i>
                                 </button>
 
                                 <button type="button"
-                                    class="btn btn-sm btn-success"
+                                    class="btn p-1 text-info btn-proses-pengembalian${data.sudah_dikembalikan ? '' : ' d-none'}"
+                                    style="border:none;background:none;"
+                                    title="Proses pengembalian menjadi selesai"
                                     onclick="prosesPengembalian(${id}, '${namaMobil}')">
-                                    <i class="bi bi-arrow-return-left"></i> Proses
+                                    <i class="bi bi-arrow-return-left"></i>
                                 </button>
                             </div>
                         `;

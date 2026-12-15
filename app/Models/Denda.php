@@ -10,7 +10,7 @@ class Denda extends Model
     public const STATUS_MENUNGGU_VERIFIKASI = 'menunggu verifikasi';
     public const STATUS_LUNAS = 'lunas';
 
-    protected $fillable = ['rental_id', 'jenis', 'nominal', 'deskripsi', 'foto_bukti', 'status', 'bukti_bayar', 'tanggal_bayar'];
+    protected $fillable = ['rental_id', 'jenis', 'nominal', 'deskripsi', 'foto_bukti', 'status', 'bukti_bayar', 'tanggal_bayar', 'metode_pembayaran_id'];
 
     protected $casts = [
         'tanggal_bayar' => 'date',

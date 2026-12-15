@@ -114,6 +114,8 @@ class MobilSlugTest extends TestCase
         $this->actingAs($this->customer)->post("/customer/rental/{$mobil->slug}", [
             'tanggal_mulai' => now()->addDay()->toDateString(),
             'tanggal_selesai' => now()->addDays(3)->toDateString(),
+            'jam_ambil' => '09:00',
+            'jam_kembali' => '17:00',
         ])->assertRedirect();
 
         $rental = Rental::latest('id')->firstOrFail();

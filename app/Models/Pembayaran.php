@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Pembayaran extends Model
 {
+    public const CATATAN_DP = 'DP (uang muka)';
 
     protected $fillable = [
         'rental_id',
@@ -14,6 +15,7 @@ class Pembayaran extends Model
         'jumlah',
         'bukti',
         'status',
+        'catatan',
     ];
 
     protected $casts = [
@@ -24,6 +26,14 @@ class Pembayaran extends Model
     public function rental()
     {
         return $this->belongsTo(Rental::class);
+    }
+
+    public function scopePelunasan($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereNull('catatan')
+                ->orWhere('catatan', '!=', self::CATATAN_DP);
+        });
     }
 
     public function metodePembayaran()

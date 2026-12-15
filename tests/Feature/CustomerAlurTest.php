@@ -74,7 +74,7 @@ class CustomerAlurTest extends TestCase
             'harga_perhari' => 300000,
             'subtotal' => 600000,
             'deposit' => 500000,
-            'total_harga' => 1100000,
+            'total_harga' => 100000,
             'status' => 'Selesai',
         ]);
     }
@@ -101,6 +101,35 @@ class CustomerAlurTest extends TestCase
         $this->actingAs($this->customer)
             ->get('/customer/dashboard')
             ->assertOk();
+    }
+
+    public function test_form_bayar_denda_memiliki_metode_pembayaran(): void
+    {
+        MetodePembayaran::create([
+            'name' => 'Transfer Bank',
+            'nomor_akun' => '123',
+            'cabang_id' => null,
+        ]);
+
+        $rental = $this->buatRentalSelesai();
+
+        Denda::create([
+            'rental_id' => $rental->id,
+            'jenis' => 'keterlambatan',
+            'nominal' => 150000,
+            'status' => 'belum bayar',
+        ]);
+
+        $this->actingAs($this->customer)
+            ->get('/customer/riwayat')
+            ->assertOk()
+            ->assertSee('name="metode_pembayaran_id"', false)
+            ->assertSee('-- Pilih Metode Pembayaran --')
+            ->assertSee('Transfer Bank')
+            ->assertSee('Rekening / Akun Pembayaran')
+            ->assertSee('data-denda-metode-detail=', false)
+            ->assertSee('Nomor akun:')
+            ->assertSee('123');
     }
 
     public function test_master_terkunci_untuk_tamu(): void
@@ -165,8 +194,11 @@ class CustomerAlurTest extends TestCase
             'status' => 'belum bayar',
         ]);
 
+        $metode = MetodePembayaran::firstOrFail();
+
         $this->actingAs($this->customer)
             ->post("/customer/dendas/{$denda->id}/bayar", [
+                'metode_pembayaran_id' => $metode->id,
                 'bukti_bayar' => UploadedFile::fake()->image('bukti.jpg'),
                 'tanggal_bayar' => now()->toDateString(),
             ])
@@ -174,6 +206,7 @@ class CustomerAlurTest extends TestCase
 
         $this->assertSame('menunggu verifikasi', $denda->fresh()->status);
         $this->assertNotNull($denda->fresh()->bukti_bayar);
+        $this->assertSame($metode->id, $denda->fresh()->metode_pembayaran_id);
     }
 
     public function test_bayar_denda_json_sukses(): void
@@ -190,9 +223,12 @@ class CustomerAlurTest extends TestCase
             'status' => 'belum bayar',
         ]);
 
+        $metode = MetodePembayaran::firstOrFail();
+
         $res = $this->actingAs($this->customer)->post(
             "/customer/dendas/{$denda->id}/bayar",
             [
+                'metode_pembayaran_id' => $metode->id,
                 'bukti_bayar' => UploadedFile::fake()->image('bukti.jpg'),
                 'tanggal_bayar' => now()->toDateString(),
             ],
@@ -207,7 +243,65 @@ class CustomerAlurTest extends TestCase
         $denda->refresh();
         $this->assertSame('menunggu verifikasi', $denda->status);
         $this->assertNotNull($denda->bukti_bayar);
+        $this->assertSame($metode->id, $denda->metode_pembayaran_id);
         Storage::disk('public')->assertExists($denda->bukti_bayar);
+    }
+
+    public function test_bayar_denda_tanpa_metode_ditolak(): void
+    {
+        Storage::fake('public');
+
+        $rental = $this->buatRentalSelesai();
+        $this->lunasiSewa($rental);
+
+        $denda = Denda::create([
+            'rental_id' => $rental->id,
+            'jenis' => 'keterlambatan',
+            'nominal' => 150000,
+            'status' => 'belum bayar',
+        ]);
+
+        $this->actingAs($this->customer)
+            ->postJson("/customer/dendas/{$denda->id}/bayar", [
+                'bukti_bayar' => UploadedFile::fake()->image('bukti.jpg'),
+                'tanggal_bayar' => now()->toDateString(),
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.metode_pembayaran_id.0', 'Metode pembayaran wajib dipilih.');
+
+        $this->assertSame('belum bayar', $denda->fresh()->status);
+    }
+
+    public function test_bayar_denda_metode_cabang_lain_ditolak(): void
+    {
+        Storage::fake('public');
+
+        $rental = $this->buatRentalSelesai();
+        $this->lunasiSewa($rental);
+
+        $metodeB = MetodePembayaran::create([
+            'name' => 'BCA B',
+            'nomor_akun' => '999',
+            'cabang_id' => $this->cabangB->id,
+        ]);
+
+        $denda = Denda::create([
+            'rental_id' => $rental->id,
+            'jenis' => 'keterlambatan',
+            'nominal' => 150000,
+            'status' => 'belum bayar',
+        ]);
+
+        $this->actingAs($this->customer)
+            ->postJson("/customer/dendas/{$denda->id}/bayar", [
+                'metode_pembayaran_id' => $metodeB->id,
+                'bukti_bayar' => UploadedFile::fake()->image('bukti.jpg'),
+                'tanggal_bayar' => now()->toDateString(),
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.metode_pembayaran_id.0', 'Metode pembayaran tidak tersedia untuk cabang ini.');
+
+        $this->assertSame('belum bayar', $denda->fresh()->status);
     }
 
     public function test_bayar_denda_json_404(): void
@@ -283,7 +377,7 @@ class CustomerAlurTest extends TestCase
             'harga_perhari' => 300000,
             'subtotal' => 600000,
             'deposit' => 500000,
-            'total_harga' => 1100000,
+            'total_harga' => 100000,
             'status' => 'Disetujui',
         ]);
 

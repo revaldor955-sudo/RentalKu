@@ -49,12 +49,12 @@ class RentalDetailPaymentTest extends TestCase
             'user_id' => $customer->id,
             'mobil_id' => $mobil->id,
             'tanggal_mulai' => '2026-11-01',
-            'tanggal_selesai' => '2026-11-02',
-            'jumlah_hari' => 1,
+            'tanggal_selesai' => '2026-11-03',
+            'jumlah_hari' => 2,
             'harga_perhari' => 300000,
-            'subtotal' => 300000,
+            'subtotal' => 600000,
             'deposit' => 500000,
-            'total_harga' => 800000,
+            'total_harga' => 100000,
             'status' => 'Selesai',
         ]);
 
@@ -69,7 +69,7 @@ class RentalDetailPaymentTest extends TestCase
             'rental_id' => $rental->id,
             'metode_pembayaran_id' => $metode->id,
             'tanggal_bayar' => '2026-11-01',
-            'jumlah' => 800000,
+            'jumlah' => 100000,
             'bukti' => $bukti,
             'status' => 'Menunggu',
         ]);

@@ -52,8 +52,27 @@ class PembayaranSeeder extends Seeder
                 File::copy($sumber, $tujuan);
             }
 
+            if ((float) $rental->deposit > 0) {
+                Pembayaran::updateOrCreate(
+                    [
+                        'rental_id' => $rental->id,
+                        'catatan' => Pembayaran::CATATAN_DP,
+                    ],
+                    [
+                        'metode_pembayaran_id' => $metodeId,
+                        'tanggal_bayar' => now()->startOfDay()->subDays(3)->toDateString(),
+                        'jumlah' => $rental->deposit,
+                        'bukti' => null,
+                        'status' => 'Disetujui',
+                    ]
+                );
+            }
+
             Pembayaran::updateOrCreate(
-                ['rental_id' => $rental->id],
+                [
+                    'rental_id' => $rental->id,
+                    'catatan' => null,
+                ],
                 [
                     'metode_pembayaran_id' => $metodeId,
                     'tanggal_bayar' => now()->startOfDay()->subDays(2)->toDateString(),
